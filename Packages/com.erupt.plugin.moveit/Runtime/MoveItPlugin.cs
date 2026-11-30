@@ -5,6 +5,8 @@ using Erupt.Interaction;
 using Erupt.Plugins;
 using Erupt.Robot;
 using Erupt.Ros;
+using RosMessageTypes.Moveit;
+using RosMessageTypes.Sensor;
 
 namespace Erupt.Plugins.MoveIt
 {
@@ -167,6 +169,7 @@ namespace Erupt.Plugins.MoveIt
             // destroyed; its invokes went with it, and asking again would throw and leave the
             // rest of the unregistration (every subscription) undone.
             if (this != null) CancelInvoke(nameof(TryQueryPlanners));
+            movingToPose.Clear();
             tab?.Dispose();
             tab = null;
             // The fan-out goes first, while the planning scenes are still connected: it takes
@@ -311,6 +314,7 @@ namespace Erupt.Plugins.MoveIt
         private void DisposeSession(MoveItRobotSession session)
         {
             session.Client.Refused -= Report;
+            movingToPose.Remove(session.Robot);
             ClearResults(session.Robot);
             if (session.AttachListener != null)
             {
@@ -591,6 +595,173 @@ namespace Erupt.Plugins.MoveIt
                 return;
             }
             status?.Invoke(new ExecutionStatus(ExecutionPhase.Executing, "Trajectory published to the controller."));
+        }
+
+        // --- to a named pose -----------------------------------------------------------
+
+        // How long a robot may take to report its joints before a move to a pose gives up.
+        private const float ReportedStateSeconds = 3f;
+        // The robots that are on their way to a pose, so a second request does not plan across the first.
+        private readonly HashSet<RobotInstance> movingToPose = new();
+
+        /// <summary>Whether <see cref="MoveToPose"/> is at work for a robot: planning, or executing.</summary>
+        public bool IsMovingToPose(RobotInstance robot) => robot != null && movingToPose.Contains(robot);
+
+        /// <summary>
+        /// Send a robot to a named pose of its profile (its <c>ready</c> pose, say): a plan
+        /// from where the ROS robot is now to that pose, executed at once, with the Unity robot
+        /// following the ROS robot there. It is how something that starts over (a guided
+        /// demonstration restarted for the next person) puts the robot back, and is not one of
+        /// the user's plans: it leaves no handle, no start and no goal. The robot's preview is
+        /// stopped. The motion is planned by MoveIt against the planning scene like any other.
+        /// </summary>
+        /// <param name="status">
+        /// Every status up to the terminal one: <see cref="ExecutionPhase.Succeeded"/> when the
+        /// ROS robot is at the pose (also when it was there already), otherwise why not
+        /// (<see cref="ExecutionPhase.Unavailable"/>, <see cref="ExecutionPhase.Failed"/>,
+        /// <see cref="ExecutionPhase.Refused"/>). What keeps the robot from getting there is
+        /// also a refusal on the router, at the robot's end effector.
+        /// </param>
+        public void MoveToPose(RobotInstance robot, string poseName, Action<ExecutionStatus> status = null)
+        {
+            MoveItRobotSession session = SessionFor(robot);
+            Transform endEffector = robot != null ? robot.Model?.EndEffector : null;
+            Vector3 at = endEffector != null ? endEffector.position : transform.position;
+            void Fail(ExecutionPhase phase, RefusalCode code, string message)
+            {
+                Report(InteractionRefusal.Refuse(code, message, endEffector != null ? endEffector.position : at, endEffector));
+                status?.Invoke(new ExecutionStatus(phase, message));
+            }
+
+            if (session == null || !session.Client.IsOnline)
+            {
+                Fail(ExecutionPhase.Unavailable, RefusalCode.PlannerUnavailable,
+                    robot != null ? $"MoveIt is not connected for robot '{robot.Id}'." : "There is no robot to move.");
+                return;
+            }
+            NamedPose pose = null;
+            if (robot.Profile == null || !robot.Profile.TryGetPose(poseName, out pose) || pose.joints == null || pose.joints.Length == 0)
+            {
+                Fail(ExecutionPhase.Failed, RefusalCode.PlanFailed, $"Robot '{robot.Id}' has no pose named '{poseName}'.");
+                return;
+            }
+            if (!session.Client.CanExecute)
+            {
+                Fail(ExecutionPhase.Unavailable, RefusalCode.PlannerUnavailable, "The robot's profile names no trajectory command topic.");
+                return;
+            }
+            if (!movingToPose.Add(robot))
+            {
+                Fail(ExecutionPhase.Refused, RefusalCode.VerbUnavailable, $"Robot '{robot.Id}' is already on its way to a pose.");
+                return;
+            }
+            StartCoroutine(MoveToPoseWhenReported(session, pose, status, Fail));
+        }
+
+        private System.Collections.IEnumerator MoveToPoseWhenReported(MoveItRobotSession session, NamedPose pose,
+            Action<ExecutionStatus> status, Action<ExecutionPhase, RefusalCode, string> fail)
+        {
+            RobotInstance robot = session.Robot;
+            MoveItPlanningClient client = session.Client;
+            string[] rosJoints = new string[pose.joints.Length];
+            double[] positions = new double[pose.joints.Length];
+            for (int i = 0; i < pose.joints.Length; i++)
+            {
+                rosJoints[i] = robot.Names.ToRos(pose.joints[i].joint);
+                positions[i] = pose.joints[i].value;
+            }
+            void End(Action report)
+            {
+                movingToPose.Remove(robot);
+                report();
+            }
+
+            session.StopPreview();
+            // The plan starts where the ROS robot is, wherever the user left the robot in Unity.
+            float deadline = Time.realtimeSinceStartup + ReportedStateSeconds;
+            RobotStateMsg start = client.CaptureReportedState();
+            while (start == null && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+                if (SessionFor(robot) != session) { End(() => status?.Invoke(new ExecutionStatus(ExecutionPhase.Canceled, "The robot is no longer here."))); yield break; }
+                start = client.CaptureReportedState();
+            }
+            if (start == null)
+            {
+                End(() => fail(ExecutionPhase.Unavailable, RefusalCode.PlannerUnavailable, $"Robot '{robot.Id}' has not reported where it is."));
+                yield break;
+            }
+            if (client.ReportedDistanceTo(rosJoints, positions) <= settings.executionGoalTolerance)
+            {
+                // There already: the Unity robot is shown there too, and nothing is sent.
+                robot.Model?.TakeControl();
+                robot.Model?.ApplyJointState(client.ToUnityNames(start.joint_state.name), start.joint_state.position);
+                End(() => status?.Invoke(new ExecutionStatus(ExecutionPhase.Succeeded, $"The robot is at '{pose.name}' already.")));
+                yield break;
+            }
+
+            var goal = new RobotStateMsg
+            {
+                joint_state = new JointStateMsg
+                {
+                    header = start.joint_state.header,
+                    name = rosJoints,
+                    position = positions,
+                    velocity = new double[rosJoints.Length],
+                    effort = new double[rosJoints.Length]
+                },
+                multi_dof_joint_state = new MultiDOFJointStateMsg()
+            };
+            status?.Invoke(new ExecutionStatus(ExecutionPhase.Sending, $"Planning the way to '{pose.name}'."));
+            PlanResult plan = null;
+            string planError = null;
+            bool answered = false;
+            PlanPreferences preferences = DefaultPreferences(robot);
+            client.RequestPlan(start, goal, preferences, p => { plan = p; answered = true; }, message => planError = message);
+            // The client answers every request, also one the connection dropped; the deadline
+            // is for a planner that never does.
+            deadline = Time.realtimeSinceStartup + Mathf.Max(preferences.AllowedTimeSeconds, settings.defaultAllowedPlanningTime) + 15f;
+            while (!answered && Time.realtimeSinceStartup < deadline) yield return null;
+            if (SessionFor(robot) != session)
+            {
+                End(() => status?.Invoke(new ExecutionStatus(ExecutionPhase.Canceled, "The robot is no longer here.")));
+                yield break;
+            }
+            if (plan == null)
+            {
+                bool online = client.IsOnline;
+                End(() => fail(online ? ExecutionPhase.Failed : ExecutionPhase.Unavailable,
+                               online ? RefusalCode.PlanFailed : RefusalCode.PlannerUnavailable,
+                               $"No way to '{pose.name}' was found: {planError ?? "MoveIt did not answer"}."));
+                yield break;
+            }
+
+            ApplyLimitPolicy(session);
+            ExecutionStatus refused = default;
+            bool mayExecute = MayExecute(plan, robot, s => refused = s);
+            if (!mayExecute)
+            {
+                End(() => status?.Invoke(refused));
+                yield break;
+            }
+            bool settled = false, reached = false;
+            string problem = null;
+            if (!client.Execute(plan, (r, why) => { settled = true; reached = r; problem = why; }))
+            {
+                End(() => fail(ExecutionPhase.Failed, RefusalCode.ExecutionFailed, $"The way to '{pose.name}' could not be sent to the robot."));
+                yield break;
+            }
+            status?.Invoke(new ExecutionStatus(ExecutionPhase.Executing, "Trajectory published to the controller."));
+            // The Unity robot follows the ROS robot until it is there. When something else takes
+            // the Unity robot meanwhile (the user grabs it), the client stops following without a
+            // verdict: the ROS robot goes on, and nobody here knows how it ends.
+            while (!settled && client.IsFollowingExecution && SessionFor(robot) == session) yield return null;
+            if (!settled)
+                End(() => status?.Invoke(new ExecutionStatus(ExecutionPhase.Canceled, $"The robot was taken over on its way to '{pose.name}'.")));
+            else if (reached)
+                End(() => status?.Invoke(new ExecutionStatus(ExecutionPhase.Succeeded, $"The robot is at '{pose.name}'.")));
+            else
+                End(() => fail(ExecutionPhase.Failed, RefusalCode.ExecutionFailed, $"The robot did not get to '{pose.name}': {problem}."));
         }
 
         // The clients are where the trajectories are published, so they hold the same policy.

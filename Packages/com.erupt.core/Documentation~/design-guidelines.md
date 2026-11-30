@@ -61,6 +61,13 @@ a verb of the inventory below that nothing implements yet is not shown (a button
 that is always disabled reads as broken), and a selection with nothing to offer
 has no menu. The inventory is the plan; one switch on the tier UI shows it whole.
 
+The user can put a tier 2 menu away without deselecting: **Hide** in the menu's header
+leaves a small **Show menu** tab in its place, so the selected object can be looked at and
+moved with nothing over it, and the tab brings the menu back. The menu stays as the user
+left it from one selection to the next. This is not a mode: it changes what is on show and
+nothing about what any control does, and the tab that shows the state is the control that
+ends it.
+
 **Tier 3 — Summoned.** Configuration panels. One open at a time, none open by
 default. A user must be able to complete every core task without ever opening
 tier 3.
@@ -346,7 +353,8 @@ identification, goal specification) doubles as the competence ladder.
 - [ ] The new feature added a verb to an existing context menu, not a new menu.
 - [ ] No more than ~7 interactive elements visible with an object selected and a
       panel open (a slider is one element, and so is a keypad the user asked for,
-      which has its tab to itself while it is open).
+      which has its tab to itself while it is open; **Hide** on a tier 2 menu is not
+      counted, as it adds no choice and takes the others out of the way).
 - [ ] No mode was added: nothing the feature offers waits behind a switch
       somewhere else, and a state that lasts (recording, previewing) is shown and
       ended by the control that started it.

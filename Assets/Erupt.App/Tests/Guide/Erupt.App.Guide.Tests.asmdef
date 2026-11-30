@@ -1,0 +1,45 @@
+{
+    "name": "Erupt.App.Guide.Tests",
+    "rootNamespace": "Erupt.App.Guide.Tests",
+    "references": [
+        "Erupt.App",
+        "Erupt.Robot",
+        "Erupt.Interaction.Core",
+        "Erupt.Interaction.Backends.Desktop",
+        "Erupt.Environment",
+        "Erupt.Ui",
+        "Erupt.Plugins",
+        "Erupt.Plugins.MoveIt",
+        "Erupt.Plugins.MoveIt.Messages",
+        "Erupt.TestSupport",
+        "Erupt.Ros",
+        "Unity.Robotics.ROSTCPConnector",
+        "Unity.Robotics.ROSTCPConnector.MessageGeneration",
+        "Unity.Robotics.ROSTCPConnector.Messages",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "UnityEngine.TestRunner",
+        "Unity.XR.CoreUtils"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor",
+        "EmbeddedLinux",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

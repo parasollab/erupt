@@ -200,7 +200,7 @@ namespace Erupt.Ui.Tests
             yield return null;
 
             var rect = view.Canvas.GetComponent<RectTransform>();
-            Assert.AreEqual(2, view.Canvas.GetComponentsInChildren<Button>(false).Length);
+            Assert.AreEqual(2, Buttons().Length);
             Assert.AreEqual(36f + 2 * 70f, rect.sizeDelta.y, 0.01f, "A header and two buttons.");
 
             var corners = new Vector3[4];
@@ -267,8 +267,153 @@ namespace Erupt.Ui.Tests
             Assert.IsNull(view.ButtonFor("no-such-verb"));
         }
 
+        // The verbs' buttons: everything on the menu except the control that puts it away.
         private Button[] Buttons() =>
-            view.Canvas.GetComponentsInChildren<Button>(true);
+            view.Canvas.GetComponentsInChildren<Button>(true).Where(b => b.name != ContextualMenuView.MinimiseName).ToArray();
+
+        // ---- putting the menu away and bringing it back -----------------------------------------
+
+        [UnityTest]
+        public IEnumerator Hide_PutsTheMenuAway_AndTheTabBringsItBack()
+        {
+            yield return null;
+            view.Bind("delete", _ => { });
+            ISelectable obstacle = MakeObstacle();
+            selection.Select(obstacle);
+            yield return null;
+
+            var changes = new System.Collections.Generic.List<bool>();
+            view.MinimisedChanged += changes.Add;
+            Assert.IsNotNull(view.MinimiseButton, "An open menu has Hide in its header.");
+            Assert.IsNull(view.RestoreButton);
+            Assert.AreEqual(ContextualMenuView.MinimiseLabel, view.MinimiseButton.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+
+            view.MinimiseButton.onClick.Invoke();
+            yield return null;
+
+            Assert.IsTrue(view.Minimised);
+            Assert.AreSame(obstacle, selection.Current, "Putting the menu away does not give up the selection.");
+            Assert.IsTrue(view.Canvas.gameObject.activeSelf, "The tab stands where the menu was.");
+            Assert.IsNull(view.MinimiseButton);
+            Assert.IsNotNull(view.RestoreButton);
+            Assert.AreEqual(ContextualMenuView.RestoreLabel, view.RestoreButton.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            Assert.IsNull(view.ButtonFor("delete"), "No verb can be pressed while the menu is away.");
+            Assert.AreEqual(0, view.InteractiveElementCount);
+            Assert.AreEqual(1, view.Canvas.GetComponentsInChildren<Button>(false).Length, "Only the tab is left.");
+
+            view.RestoreButton.onClick.Invoke();
+            yield return null;
+
+            Assert.IsFalse(view.Minimised);
+            Assert.IsNull(view.RestoreButton);
+            Assert.IsNotNull(view.MinimiseButton);
+            Assert.IsTrue(view.ButtonFor("delete").interactable, "The verbs are back as they were.");
+            CollectionAssert.AreEqual(new[] { true, false }, changes);
+        }
+
+        // The header names the selection, and with several robots the robot too. A long name is
+        // drawn beside Hide, not under it.
+        [UnityTest]
+        public IEnumerator ALongName_IsDrawnBesideHide_NotUnderIt()
+        {
+            yield return null;
+            view.Bind("delete", _ => { });
+            var obstacle = (SelectableMarker)MakeObstacle();
+            obstacle.SetDisplayName("MoveIt plan 12 \u00b7 right");
+            selection.Select(obstacle);
+            yield return null;
+            yield return null;
+
+            var header = view.Canvas.GetComponentsInChildren<TMPro.TextMeshProUGUI>(false).Single(t => t.name == "Header");
+            Assert.AreEqual("MoveIt plan 12 \u00b7 right", header.text);
+            header.ForceMeshUpdate();
+            Transform canvas = view.Canvas.transform;
+            float textRight = canvas.InverseTransformPoint(header.transform.TransformPoint(header.textBounds.max)).x;
+            var corners = new Vector3[4];
+            view.MinimiseButton.GetComponent<RectTransform>().GetWorldCorners(corners);
+            float buttonLeft = canvas.InverseTransformPoint(corners[0]).x;
+            Assert.Less(textRight, buttonLeft, "The name ends before the button begins.");
+            Assert.IsFalse(header.isTextTruncated, "And all of it is there: it is drawn smaller rather than cut short.");
+            Assert.GreaterOrEqual(header.fontSize, 15f);
+        }
+
+        // What is left of a menu that was put away is small and stands above the object, and so
+        // does the collider that takes presses for it: the object can be pointed at and moved.
+        [UnityTest]
+        public IEnumerator TheTab_IsSmall_AndStandsAboveTheObject()
+        {
+            yield return null;
+            view.Model.ListsUnavailableVerbs = false;
+            view.Bind("delete", _ => { });
+            view.Bind("snap", _ => { });
+            selection.Select(MakeObstacle());
+            yield return null;
+            yield return null;
+
+            var rect = view.Canvas.GetComponent<RectTransform>();
+            Vector2 open = rect.sizeDelta;
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            float bottom = corners[0].y;
+
+            view.Minimised = true;
+            yield return null;
+            yield return null;
+
+            Assert.Less(rect.sizeDelta.x, open.x, "Narrower than the menu.");
+            Assert.Less(rect.sizeDelta.y, open.y * 0.5f, "And much lower.");
+            rect.GetWorldCorners(corners);
+            Assert.AreEqual(bottom, corners[0].y, 1e-4f, "It stands where the menu stood.");
+            float top = target.GetComponent<Renderer>().bounds.max.y;
+            var collider = view.Canvas.GetComponent<BoxCollider>();
+            Physics.SyncTransforms();
+            Assert.Greater(collider.bounds.min.y, top, "Its collider does not cover the object.");
+            Assert.AreEqual(rect.sizeDelta.y * view.Canvas.transform.lossyScale.y, collider.bounds.size.y, 1e-3f);
+            Assert.AreEqual(rect.sizeDelta.x * view.Canvas.transform.lossyScale.x, collider.bounds.size.x, 1e-3f);
+        }
+
+        // A menu the user put away does not come back by itself with the next selection, and
+        // there is no tab without a selection or for a selection with nothing to offer.
+        [UnityTest]
+        public IEnumerator AMenuThatWasPutAway_StaysAway_FromOneSelectionToTheNext()
+        {
+            yield return null;
+            view.Model.ListsUnavailableVerbs = false;
+            view.Bind("delete", _ => { });
+            selection.Select(MakeObstacle());
+            yield return null;
+            view.Minimised = true;
+
+            selection.ClearSelection();
+            yield return null;
+            Assert.IsFalse(view.Canvas.gameObject.activeSelf, "Nothing selected: no tab either.");
+            Assert.IsNull(view.RestoreButton);
+
+            var other = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            try
+            {
+                var marker = other.AddComponent<SelectableMarker>();
+                marker.SetKind(SelectionKind.Obstacle);
+                selection.Select(marker);
+                yield return null;
+                Assert.IsTrue(view.Minimised);
+                Assert.IsTrue(view.Canvas.gameObject.activeSelf);
+                Assert.IsNotNull(view.RestoreButton, "The next selection has the tab, not the open menu.");
+                Assert.IsNull(view.ButtonFor("delete"));
+
+                // A selection with no verb has no menu, so there is nothing to bring back.
+                marker.SetKind(SelectionKind.Waypoint);
+                selection.ClearSelection();
+                selection.Select(marker);
+                yield return null;
+                Assert.IsFalse(view.Canvas.gameObject.activeSelf);
+                Assert.IsNull(view.RestoreButton);
+            }
+            finally
+            {
+                Object.DestroyImmediate(other);
+            }
+        }
 
         private ISelectable MakeObstacle()
         {

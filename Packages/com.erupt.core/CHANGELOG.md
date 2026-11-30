@@ -6,6 +6,15 @@ All notable changes to `com.erupt.core` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (a tier 2 menu can be put away)
+
+- **Hide**, at the right end of a tier 2 menu's header, puts the menu away without giving
+  up the selection, and leaves a small **Show menu** tab that brings it back
+  (`ContextualMenuView.Minimised`, `MinimisedChanged`, `MinimiseButton`, `RestoreButton`).
+  The canvas and its press-consuming collider shrink to the tab. The menu stays as the user
+  left it from one selection to the next. `InteractiveElementCount` still counts the verbs
+  only (zero while the menu is away).
+
 ### Added (the ROS address, set while the app runs)
 
 - The Settings tab has a **ROS connection** section (`RosConnectionSection`, added by

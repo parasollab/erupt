@@ -38,7 +38,8 @@ Docker for the simulated robot.
    git clone https://github.com/parasollab/erupt.git
    ```
 
-3. Open `Assets/Scenes/KitchenFR3` and press Play.
+3. Open `Assets/Scenes/KitchenFR3` and press Play. A card beside the robot leads you
+   through planning a first motion.
 
 The [quick start](https://parasollab.github.io/erupt/guides/quick-start.html) continues from
 here: planning a first motion with the mouse, then building for the headset.

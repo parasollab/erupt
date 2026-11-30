@@ -77,7 +77,14 @@ that is there whenever it can work. See the design guidelines, *No modes*.
   gesture, the desktop panel key). The bar's canvas is as wide as its buttons
   (`TierOneBar.SizeFor`).
 - **Tier 2** (`ContextualMenuView` over `ContextualMenuModel` and the `VerbRegistry`): see
-  *Selection* under *Flows*.
+  *Selection* under *Flows*. The user can put the menu away without giving up the selection:
+  **Hide**, at the right end of the menu's header, leaves a small **Show menu** tab where the
+  menu stood, and the tab brings the menu back (`ContextualMenuView.Minimised`,
+  `MinimisedChanged`, `MinimiseButton`, `RestoreButton`). The canvas and the collider that
+  takes presses for it shrink to the tab, so the selected object can be pointed at and
+  moved with nothing over it. The menu stays the way the user left it from one selection to
+  the next, and is open again when the app starts. No selection, or a selection with nothing
+  to offer, has neither menu nor tab.
 - **Tier 3** (`TabbedPanelView`) is one panel with tabs, in a fixed order (`PanelTab.Order`):
   Scene 0, MoveIt 10, MTC 20, Demonstrations 30, AR 40, Settings 1000. A tab's title is drawn
   smaller when the strip gets crowded. `IUiHost.RemoveTab` takes a tab away again, and a
@@ -414,6 +421,16 @@ No path moves a joint past its limits, and there is one reason for that:
   `MtcSolutionPlayer`). Without that the mirror and the user would write the joints in turn.
   A plan that does not come (MoveIt refused, start or goal missing, ROS away) is a refusal on
   the router (`RefusalCode.PlanFailed` / `PlannerUnavailable`) with MoveIt's error in words.
+- **To a named pose** (MoveIt plugin): `MoveItPlugin.MoveToPose(robot, poseName, status)`
+  sends a robot to a named pose of its profile (its `ready` pose, say). The plan starts where
+  the ROS robot last reported itself (`MoveItPlanningClient.CaptureReportedState`), not where
+  the user left the robot in Unity, goes to the pose's joint values, and is executed at once
+  with the Unity robot following as in any execution. It is not one of the user's plans: no
+  handle, no start, no goal. A robot that is there already is sent nothing. What keeps the
+  robot from getting there (ROS away, no such pose, no plan, the robot stopping short) is a
+  status and a refusal at the end effector; when the user takes the robot on its way the
+  request ends as cancelled. One request per robot at a time (`IsMovingToPose`). The
+  reference app's guide uses it to put the robot back when the demonstration is restarted.
 - **Gripper**: the gripper verb is core's and moves the robot model's fingers
   (`IRobotGripper`); the model announces the command (`GripperCommanded`), and the MoveIt
   plugin sends the profile's open or closed position of the gripper's driver joint to that
@@ -519,6 +536,50 @@ The **Starter Scene** sample of `com.erupt.core` (Package Manager > ERUPT Core >
 the same root, rig and plugins with a floor, a table and no robot; see `installation.md`.
 
 All three work in the editor without a headset (*Without a headset*, above).
+
+### The guide (the reference app)
+
+`KitchenFR3` has one object more than the list above: `DemoGuide` (`Erupt.App.Guide`, in
+`Assets/Erupt.App/Guide`), which leads a first-time user through planning one motion. It is
+app code, not core: it knows the MoveIt plugin. It wires nothing; it finds the ERUPT root,
+the tier UI and the plugin in its own scene and guides for the active robot.
+
+- **The step is a function of the app's state.** Each frame `DemoGuide` reads `GuideSignals`
+  (is the end effector selected, is the menu put away, do a start and a goal exist and
+  differ, has the hand been moved since, is a plan asked for, is there a plan for this start
+  and goal) and `GuideSteps.Resolve` names the step: select the hand, **Set Start**, move the
+  hand, **Set Goal**, **Plan**, done; with *select the hand again* and *bring the menu back*
+  where the next button is not on show. The tour ends when the plan is there and its preview
+  plays: executing the plan is not part of it (the plan's menu still offers it), and a new
+  start or goal takes the tour up again. Nothing counts presses, so a user who does things in
+  another order, loses the selection or starts again is shown the step they are really at.
+  The guide presses nothing and blocks nothing.
+- **The card** (`GuideCard`) is a world-space panel built with `UiBuilder` and registered
+  with the tier UI as a world widget (`IUiHost.RegisterWidget`). It stands beside the robot
+  as the user sees it, on the side the arm is not reaching to, turns to face the user, and
+  follows when the user walks round. It shows the step's number, what to do, the control to
+  use in the words of the input in use (trigger and grip, pinch, or the mouse buttons,
+  from the router's active sources), a hint after 30 s on one step and whom to ask after
+  75 s, and what went wrong where something did (no plan found, ROS out of reach).
+- **The pointer** (`GuidePointer`) shows where: an arrow that nods at the end-effector
+  handle, or a frame round the menu button to press (found with
+  `ContextualMenuView.ButtonFor`, re-attached when the menu rebuilds). It is drawn with
+  plain uGUI rectangles and takes no ray.
+- **Where the user stands.** In a headset the guide puts the user 1.25 m in front of the
+  robot, facing it, once the headset's tracking has settled (`placeUser`, `userDistance`);
+  the scene's rig starts across the room, too far to read a menu. Without a headset the view
+  is the desktop controls'.
+- **Restart demo**, the card's one button, is for whoever runs the demonstration: the card
+  never asks the user for it and never points at it. It starts over for the next person: the
+  start, the goal and their copies go, the robot is sent to its profile's initial pose
+  (`MoveItPlugin.MoveToPose`), and the scene is loaded again, which takes the user's
+  obstacles out of the planning scene. With the ROS side away the scene is loaded again all
+  the same. In the middle of the tour the first press only asks for a second one.
+- **Guide: on / off** on the Settings tab switches the card, the pointer and the placing of
+  the user off; the choice is kept between sessions (`UserSettings`). The app is the same
+  with it off.
+
+To have it in a scene of your own, add the `DemoGuide` component to an empty object.
 
 ## The AR module (optional)
 

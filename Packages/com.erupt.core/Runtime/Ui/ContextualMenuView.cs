@@ -20,6 +20,10 @@ namespace Erupt.Ui
     /// The model decides which verbs are listed (<see cref="ContextualMenuModel.ListsUnavailableVerbs"/>).
     /// A listed verb that cannot run is greyed and non-interactive, which is what keeps the
     /// Part 8 design-review count of interactive elements honest.
+    ///
+    /// The user can put the menu away without giving up the selection (<see cref="Minimised"/>):
+    /// <b>Hide</b> in the header leaves a small <b>Show menu</b> tab in the menu's place, which
+    /// brings it back. The menu stays the way the user left it from one selection to the next.
     /// </remarks>
     public class ContextualMenuView : MonoBehaviour
     {
@@ -45,15 +49,55 @@ namespace Erupt.Ui
         private const float Width = 320f;
         private const float HeaderHeight = 36f;
         private const float Spacing = 6f;
+        // The control in the header that puts the menu away, and the tab that is left of it.
+        private static readonly Vector2 MinimiseSize = new(84f, 30f);
+        private static readonly Vector2 TabSize = new(200f, 44f);
+
+        /// <summary>The names of the two buttons that put the menu away and bring it back, and their texts.</summary>
+        public const string MinimiseName = "minimise", RestoreName = "restore";
+        public const string MinimiseLabel = "Hide", RestoreLabel = "Show menu";
 
         private readonly List<Button> buttons = new();
         private GameObject column;
         private Transform cameraTransform;
+        private bool minimised;
+
+        /// <summary>
+        /// Whether the menu is put away: in its place stands a small tab (<see cref="RestoreButton"/>)
+        /// that brings it back, and the selection is free to be looked at and moved. The user
+        /// sets it with <b>Hide</b> in the menu's header and ends it with the tab. It is kept
+        /// from one selection to the next (a menu the user put away does not come back by
+        /// itself with every new selection) and is not remembered between sessions.
+        /// </summary>
+        public bool Minimised
+        {
+            get => minimised;
+            set
+            {
+                if (minimised == value) return;
+                minimised = value;
+                Rebuild();
+                MinimisedChanged?.Invoke(minimised);
+            }
+        }
+
+        /// <summary>Raised when the menu is put away (true) or brought back (false).</summary>
+        public event System.Action<bool> MinimisedChanged;
+
+        /// <summary>The <b>Hide</b> button in the header; null while the menu is put away or there is none.</summary>
+        public Button MinimiseButton { get; private set; }
+
+        /// <summary>The <b>Show menu</b> tab; null unless a menu is put away right now.</summary>
+        public Button RestoreButton { get; private set; }
 
         public ContextualMenuModel Model { get; } = new();
         public Canvas Canvas { get; private set; }
 
-        /// <summary>Buttons the user can actually press. Used by the Part 8 element count.</summary>
+        /// <summary>
+        /// The verbs the user can actually press. Used by the Part 8 element count, which does
+        /// not count the control that puts the menu away: it adds no choice, it takes the
+        /// others out of the way. Zero while the menu is put away.
+        /// </summary>
         public int InteractiveElementCount
         {
             get
@@ -109,12 +153,26 @@ namespace Erupt.Ui
                 column = null;
             }
             buttons.Clear();
+            MinimiseButton = null;
+            RestoreButton = null;
 
             // A selection whose object has just been destroyed (its scene is being unloaded)
             // has no menu; the selection service drops it a moment later.
             bool visible = Model.IsVisible && !SelectionService.IsDestroyed(Model.Target);
             Canvas.gameObject.SetActive(visible);
             if (!visible) return;
+
+            if (minimised)
+            {
+                // Only the tab: the canvas, and the collider that takes presses for it, are
+                // no larger than it, so the object below stays free to be pointed at.
+                RestoreButton = UiBuilder.CreateButton(RestoreName, Canvas.transform, RestoreLabel, TabSize, () => Minimised = false);
+                column = RestoreButton.gameObject;
+                UiBuilder.Stretch(RestoreButton.GetComponent<RectTransform>());
+                RestoreButton.GetComponentInChildren<TMPro.TextMeshProUGUI>().fontSize = 24f;
+                UiBuilder.ResizeWorldCanvas(Canvas, TabSize);
+                return;
+            }
 
             var layout = UiBuilder.CreateColumn("Verbs", Canvas.transform, Spacing);
             column = layout.gameObject;
@@ -123,8 +181,28 @@ namespace Erupt.Ui
             // text and would be lost against a bright scene.
             column.GetComponent<Image>().color = new Color(0.10f, 0.11f, 0.13f, 0.88f);
 
-            var header = UiBuilder.CreateLabel("Header", column.transform, Model.Target.DisplayName, 24f);
-            header.gameObject.AddComponent<LayoutElement>().preferredHeight = HeaderHeight;
+            // The header: the selection's name across the whole width, and Hide at its right end.
+            var headerRow = new GameObject("Header Row", typeof(RectTransform));
+            headerRow.transform.SetParent(column.transform, false);
+            headerRow.AddComponent<LayoutElement>().preferredHeight = HeaderHeight;
+
+            var header = UiBuilder.CreateLabel("Header", headerRow.transform, Model.Target.DisplayName, 24f);
+            UiBuilder.Stretch(header.rectTransform);
+            header.raycastTarget = false;
+            // The name has what is left of the header beside the button. A long one (a plan of
+            // a named robot: "MoveIt plan 12 · right") is drawn smaller before it is cut short.
+            header.margin = new Vector4(8f, 0f, MinimiseSize.x + 10f, 0f);
+            header.enableAutoSizing = true;
+            header.fontSizeMax = 24f;
+            header.fontSizeMin = 15f;
+            header.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+
+            MinimiseButton = UiBuilder.CreateButton(MinimiseName, headerRow.transform, MinimiseLabel, MinimiseSize, () => Minimised = true);
+            var minimiseRect = MinimiseButton.GetComponent<RectTransform>();
+            minimiseRect.anchorMin = minimiseRect.anchorMax = minimiseRect.pivot = new Vector2(1f, 0.5f);
+            minimiseRect.anchoredPosition = new Vector2(-4f, 0f);
+            minimiseRect.sizeDelta = MinimiseSize;
+            MinimiseButton.GetComponentInChildren<TMPro.TextMeshProUGUI>().fontSize = 20f;
 
             float height = HeaderHeight;
             foreach (var verb in Model.Verbs)

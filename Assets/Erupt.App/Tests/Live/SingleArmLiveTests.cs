@@ -155,6 +155,13 @@ namespace Erupt.App.Live.Tests
             yield return AssertSceneReloadKeepsOneConnection();
         }
 
+        [UnityTest, Order(135)]
+        public IEnumerator T13b_TheGuide_FollowsAPlan_AndRestartDemoPutsEverythingBack()
+        {
+            yield return Enter();
+            yield return AssertGuideFollowsAPlan_AndRestartPutsEverythingBack();
+        }
+
         [UnityTest, Order(140)]
         public IEnumerator T14_TheRosAddress_IsChangedWhileTheAppRuns()
         {
