@@ -101,7 +101,17 @@ namespace Erupt.Interaction.Backends.Tests
             yield return null;
             // The view is chosen once the robots have stood still for a moment.
             yield return Seconds(0.4f);
+            yield return FirstView();
         }
+
+        // Waits until the controls have chosen their first view, however long the frames are.
+        private IEnumerator FirstView()
+        {
+            float end = Time.realtimeSinceStartup + 10f;
+            while (controls != null && controls.FirstViewPending && Time.realtimeSinceStartup < end) yield return null;
+            yield return null;
+        }
+
 
         [TearDown]
         public void TearDown()
@@ -133,6 +143,24 @@ namespace Erupt.Interaction.Backends.Tests
         {
             float end = Time.realtimeSinceStartup + seconds;
             while (Time.realtimeSinceStartup < end) yield return null;
+        }
+
+        // Holds a key for a length of frame time, not wall time. The view moves by the frame time
+        // of every frame the key is down in, and a frame that stalls is counted in the frame
+        // after it: a hold timed by the clock that ends right after a stall has moved the view
+        // by almost nothing.
+        private IEnumerator Hold(Key key, float frameSeconds)
+        {
+            input.Press(keyboard[key]);
+            yield return null;
+            float held = 0f;
+            while (held < frameSeconds)
+            {
+                yield return null;
+                held += Time.unscaledDeltaTime;
+            }
+            input.Release(keyboard[key]);
+            yield return null;
         }
 
         [UnityTest]
@@ -207,6 +235,37 @@ namespace Erupt.Interaction.Backends.Tests
             }
         }
 
+        // The view of the robots, asked for from that view, is that view. Tier 1 rides the camera
+        // a hand's width in front of it and has a collider like every panel; it used to count as
+        // "something where the camera would go", and the frame key pressed from the framed view
+        // (or after a small move, which is all a slow frame leaves of a key press) sent the
+        // camera an eighth of a turn round the robots.
+        [UnityTest]
+        public IEnumerator TheViewOfTheRobots_AskedForFromThatView_StaysWhereItIs()
+        {
+            Build(showHint: false);
+            yield return Wake();
+            Assert.IsTrue(controls.IsActive);
+            Assert.IsTrue(controls.FrameRobots());
+            Vector3 eye = cam.transform.position;
+            Quaternion look = cam.transform.rotation;
+            Assert.IsNotNull(ui.TierOne.Canvas.GetComponent<Collider>(), "Tier 1 has the collider every panel has.");
+            Assert.IsTrue(ui.TierOne.transform.IsChildOf(cam.transform), "And rides the view.");
+            Physics.SyncTransforms();
+            Assert.IsTrue(Physics.CheckSphere(eye, 0.5f, ~0, QueryTriggerInteraction.Collide), "It is within the clearance the camera keeps from things.");
+
+            Assert.IsTrue(controls.FrameRobots());
+            Assert.Less(Vector3.Distance(eye, cam.transform.position), 1e-3f, "Asked again, the view is the same.");
+
+            // A small step toward the robots and a turn away, then the frame key: back to the same view.
+            controls.SetView(eye + look * new Vector3(0f, 0f, 0.04f), look * Quaternion.Euler(0f, 30f, 0f));
+            yield return null;
+            yield return Tap(Key.F);
+            Assert.Less(Vector3.Distance(eye, cam.transform.position), 0.01f, "The frame key brings the view of the robots back.");
+            Assert.Less(Quaternion.Angle(look, cam.transform.rotation), 2f);
+            AssertInView(Robot, "The robot's end effector");
+        }
+
         [UnityTest]
         public IEnumerator TheHintCheckbox_TakesTheHintAndTheLogAway()
         {
@@ -233,24 +292,15 @@ namespace Erupt.Interaction.Backends.Tests
 
             Vector3 start = cam.transform.position;
             Vector3 forward = cam.transform.forward;
-            input.Press(keyboard[Key.W]);
-            yield return Seconds(0.2f);
-            input.Release(keyboard[Key.W]);
-            yield return null;
+            yield return Hold(Key.W, 0.1f);
             Assert.Greater(Vector3.Dot(cam.transform.position - start, forward), 0.05f, "W moves forward.");
 
             float yaw = cam.transform.eulerAngles.y;
-            input.Press(keyboard[Key.LeftArrow]);
-            yield return Seconds(0.2f);
-            input.Release(keyboard[Key.LeftArrow]);
-            yield return null;
+            yield return Hold(Key.LeftArrow, 0.1f);
             Assert.Less(Mathf.DeltaAngle(yaw, cam.transform.eulerAngles.y), -2f, "The left arrow turns the view to the left.");
 
             float height = cam.transform.position.y;
-            input.Press(keyboard[Key.E]);
-            yield return Seconds(0.2f);
-            input.Release(keyboard[Key.E]);
-            yield return null;
+            yield return Hold(Key.E, 0.1f);
             Assert.Greater(cam.transform.position.y, height + 0.05f, "E moves up.");
 
             // Wherever the view goes, tier 1 stays in it.

@@ -186,28 +186,60 @@ namespace Erupt.App.Guide.Tests
             Assert.IsEmpty(Card.Note, "A new goal: the failure is forgotten.");
         }
 
-        // After a while on one step the card explains again, and then says whom to ask.
+        // After a while on one step the card explains again, and then says whom to ask. The
+        // guide's clock is the test's here: how long a frame takes on this machine has no say.
         [UnityTest]
         public IEnumerator AUserWhoIsStuck_GetsAHint_ThenIsToldWhomToAsk()
         {
-            var so = new UnityEditor.SerializedObject(guide);
-            so.FindProperty("hintSeconds").floatValue = 0.4f;
-            so.FindProperty("helpSeconds").floatValue = 1.2f;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            float now = 1000f;
+            guide.Clock = () => now;
 
             // The clock is the step's own: it starts when the step does.
             yield return SelectHand();
             Assert.AreEqual(GuideStep.SetStart, guide.Step);
             Assert.IsEmpty(Card.Note);
-            yield return Seconds(0.6f);
+            now += guide.HintSeconds - 1f;
+            yield return null;
+            Assert.IsEmpty(Card.Note, "Not yet.");
+
+            now += 2f;
+            yield return null;
             Assert.IsNotEmpty(Card.Note, "A second explanation.");
             Assert.AreNotEqual(GuideSteps.HelpLine, Card.Note);
-            yield return Seconds(0.9f);
+            StringAssert.Contains("the button", Card.Note);
+
+            now = 1000f + guide.HelpSeconds + 1f;
+            yield return null;
             Assert.AreEqual(GuideSteps.HelpLine, Card.Note);
 
             // The next step starts without either.
             yield return Press("set-start");
             Assert.AreEqual(GuideStep.MoveHand, guide.Step);
+            Assert.IsEmpty(Card.Note);
+        }
+
+        // While the ROS side is out of reach the card says so, once the absence has lasted,
+        // and stops saying it when the connection is back.
+        [UnityTest]
+        public IEnumerator WithTheRosSideAway_TheCardSaysSo_OnceItHasLasted()
+        {
+            float now = 1000f;
+            guide.Clock = () => now;
+            yield return null;
+            Assert.IsEmpty(Card.Note);
+
+            bus.HasConnectionThread = false;
+            yield return null;
+            now += 1f;
+            yield return null;
+            Assert.IsEmpty(Card.Note, "A hiccup is not an absence.");
+            now += 10f;
+            yield return null;
+            Assert.AreEqual(GuideSteps.OfflineNotice, Card.Note);
+
+            bus.HasConnectionThread = true;
+            yield return null;
+            yield return null;
             Assert.IsEmpty(Card.Note);
         }
 

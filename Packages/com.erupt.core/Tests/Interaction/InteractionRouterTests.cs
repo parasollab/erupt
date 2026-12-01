@@ -247,7 +247,10 @@ namespace Erupt.Interaction.Tests
 
             Assert.IsTrue(router.ReportRefusal(refusal));
             Assert.IsFalse(router.ReportRefusal(refusal), "Inside the window.");
-            yield return new WaitForSecondsRealtime(0.25f);
+            // The router's clock is the frame's (Time.unscaledTime), which stands still within a
+            // frame however long the frame takes: wait by that clock, not by the wall's.
+            float raisedAt = Time.unscaledTime;
+            yield return new WaitUntil(() => Time.unscaledTime - raisedAt > 0.25f);
             Assert.IsTrue(router.ReportRefusal(refusal), "The joint is still at its limit half a second later: say so again.");
             Assert.AreEqual(2, count);
 

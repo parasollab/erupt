@@ -68,8 +68,10 @@ grep checks you can run locally without Unity. The main ones:
   the results file, as CI does, not by the exit code: the editor can crash while it shuts down
   after a complete, passing run, and CI only warns about that. For a compile check only, replace
   the test arguments with `-quit` and search the log for `error CS`.
-- A PlayMode run can leave an empty `Assets/StreamingAssets` folder and change a line in
-  `Assets/XR/Settings/OpenXR Package Settings.asset`. Do not commit either.
+- A PlayMode run can leave an empty `Assets/StreamingAssets` folder (git ignores it and its
+  `.meta`) and change a line in `Assets/XR/Settings/OpenXR Package Settings.asset`, which is
+  tracked: put that file back (`git checkout -- "Assets/XR/Settings/OpenXR Package Settings.asset"`)
+  instead of committing the change.
 - Test plugins with three robots (`FakeRobots.Three`), not one or two.
 - A fake bus cannot show that the ROS side agrees. When a change touches what goes over the
   wire, say that the live tests need running: `Tools/live-tests.sh single` against a running

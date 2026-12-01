@@ -122,6 +122,31 @@ namespace Erupt.App.Guide
         /// </summary>
         public System.Action ReloadScene { get; set; }
 
+        /// <summary>
+        /// The clock the guide times a step by (when the hint comes, when the help line, how
+        /// long the ROS side has been away): unscaled seconds. Null, the default, is the app's
+        /// own clock; a test puts one here that it moves itself, so that what it checks does not
+        /// depend on how fast the machine renders a frame.
+        /// </summary>
+        public System.Func<float> Clock
+        {
+            get => clock;
+            set
+            {
+                clock = value;
+                // Another clock: what was timed by the old one starts over.
+                stepSince = Now;
+                offlineSince = -1f;
+            }
+        }
+        private System.Func<float> clock;
+
+        private float Now => clock != null ? clock() : Time.unscaledTime;
+
+        /// <summary>Seconds on one step before the card adds a hint, and before it says whom to ask.</summary>
+        public float HintSeconds => hintSeconds;
+        public float HelpSeconds => helpSeconds;
+
         /// <summary>Whether the guide shows. The user's choice, kept between sessions.</summary>
         public bool ShowGuide
         {
@@ -269,13 +294,13 @@ namespace Erupt.App.Guide
             if (now != step)
             {
                 step = now;
-                stepSince = Time.unscaledTime;
+                stepSince = Now;
                 ApplyVisibility();
             }
             if (!showGuide || step == GuideStep.Unavailable) return;
 
             GuideText text = GuideSteps.Describe(step, Signals, modality);
-            float waited = Time.unscaledTime - stepSince;
+            float waited = Now - stepSince;
             string note = text.Notice;
             bool isNotice = note != null;
             if (note == null && !text.Waiting)
@@ -298,8 +323,8 @@ namespace Erupt.App.Guide
 
             // The connection takes a moment at the start and may hiccup: only an absence that lasts is one.
             if (session.Client.IsOnline) offlineSince = -1f;
-            else if (offlineSince < 0f) offlineSince = Time.unscaledTime;
-            s.Offline = offlineSince >= 0f && Time.unscaledTime - offlineSince >= OfflineSeconds;
+            else if (offlineSince < 0f) offlineSince = Now;
+            s.Offline = offlineSince >= 0f && Now - offlineSince >= OfflineSeconds;
 
             ISelectable selected = selection != null ? selection.Current : null;
             if (SelectionService.IsDestroyed(selected)) selected = null;

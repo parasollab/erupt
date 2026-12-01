@@ -103,8 +103,11 @@ namespace Erupt.App.Desktop.Tests
             cam = Camera.main;
             Assert.IsNotNull(cam);
 
-            // The view has settled on the robot.
+            // The view has settled on the robot, however long the first frames took.
             yield return Seconds(0.5f);
+            float chosenBy = Time.realtimeSinceStartup + 10f;
+            while (controls.FirstViewPending && Time.realtimeSinceStartup < chosenBy) yield return null;
+            yield return null;
         }
 
         [UnityTearDown]
@@ -157,13 +160,22 @@ namespace Erupt.App.Desktop.Tests
             yield return null;
         }
 
-        private IEnumerator Hold(Key key, float seconds)
+        // Holds a key for a length of frame time, not wall time. The view moves by the frame time
+        // of every frame the key is down in, and a frame that stalls is counted in the frame
+        // after it: a hold timed by the clock that ends right after a stall has moved the view
+        // by almost nothing.
+        private IEnumerator Hold(Key key, float frameSeconds)
         {
             input.Press(keyboard[key]);
             yield return null;
             yield return null;
             Assert.IsTrue(keyboard[key].isPressed, $"{key} is held");
-            yield return Seconds(seconds);
+            float held = 0f;
+            while (held < frameSeconds)
+            {
+                yield return null;
+                held += Time.unscaledDeltaTime;
+            }
             input.Release(keyboard[key]);
             yield return null;
         }
@@ -529,12 +541,12 @@ namespace Erupt.App.Desktop.Tests
         {
             Vector3 start = cam.transform.position;
             Vector3 forward = cam.transform.forward;
-            yield return Hold(Key.W, 0.25f);
+            yield return Hold(Key.W, 0.1f);
             Vector3 moved = cam.transform.position - start;
             Assert.Greater(Vector3.Dot(moved, forward), 0.01f, "W moves the view forward.");
 
             float yaw = cam.transform.eulerAngles.y;
-            yield return Hold(Key.RightArrow, 0.25f);
+            yield return Hold(Key.RightArrow, 0.1f);
             Assert.Greater(Mathf.DeltaAngle(yaw, cam.transform.eulerAngles.y), 0.5f, "The right arrow turns the view to the right.");
 
             yield return Tap(Key.F);

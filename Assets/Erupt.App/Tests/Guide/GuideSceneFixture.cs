@@ -89,8 +89,13 @@ namespace Erupt.App.Guide.Tests
 
             // The ROS robot stands at its ready pose, and says so.
             ReportJoints(ReadyNames, ReadyPositions);
-            // The view has settled on the robot, and the guide has found the scene.
+            // The view has settled on the robot, and the guide has found the scene, however long
+            // the first frames took.
             yield return Seconds(0.5f);
+            var controls = Find<Erupt.Interaction.Backends.DesktopControls>();
+            yield return Until(() => (controls == null || !controls.FirstViewPending) && guide.Card != null && guide.Step != GuideStep.Unavailable,
+                10f, "the view of the robot and the guide's first step");
+            yield return null;
         }
 
         [UnityTearDown]

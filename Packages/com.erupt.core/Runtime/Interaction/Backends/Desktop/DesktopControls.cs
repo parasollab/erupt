@@ -99,6 +99,14 @@ namespace Erupt.Interaction.Backends
         private Vector3 position;
         private bool framePending;
         private float frameDeadline;
+
+        /// <summary>
+        /// True from the moment the controls take the view until they have chosen their first
+        /// view of the robots (once the robots stand still, or after a short wait when there is
+        /// nothing to look at). Whoever needs the view to be the framed one waits for this to
+        /// end rather than for a length of time.
+        /// </summary>
+        public bool FirstViewPending => IsActive && framePending;
         private readonly List<TrackedPoseDriver> pausedDrivers = new();
         private readonly List<Vector3> probePoints = new();
 
@@ -323,7 +331,7 @@ namespace Erupt.Interaction.Backends
                 int seen = 0;
                 foreach (Vector3 point in probePoints)
                     if (InTheClear(candidate, point)) seen++;
-                bool crowded = Physics.CheckSphere(candidate, EyeClearance, ~0, QueryTriggerInteraction.Collide);
+                bool crowded = Crowded(candidate);
                 int score = seen - (crowded ? probePoints.Count + 1 : 0);
                 if (score <= best) continue;
                 best = score;
@@ -372,6 +380,21 @@ namespace Erupt.Interaction.Backends
         // How close to the point something solid may be and still not be "in front of it"
         // (an end effector sits in or on the robot's last link).
         private const float ClearanceAtPoint = 0.12f;
+
+        private static readonly Collider[] nearEye = new Collider[32];
+
+        // Whether something (solid, or a panel) is too close to where the eye would be. What
+        // rides the view itself does not count: tier 1 sits a hand's width in front of the
+        // camera wherever the camera is, so a place near the camera's own would always be
+        // "crowded" by it, and asking for the view of the robots from that view (the frame
+        // key pressed twice, or after a small move) sent the camera round the robots instead.
+        private bool Crowded(Vector3 eye)
+        {
+            int count = Physics.OverlapSphereNonAlloc(eye, EyeClearance, nearEye, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
+                if (nearEye[i] != null && !nearEye[i].transform.IsChildOf(view.transform)) return true;
+            return false;
+        }
 
         private static bool InTheClear(Vector3 eye, Vector3 point)
         {

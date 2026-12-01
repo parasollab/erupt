@@ -126,7 +126,9 @@ The quick start is: open a scene, press Play in the editor, plan a motion with t
 - **The view.** Once the robots' end effectors (the router's `IProximitySource`s) have stood
   still for a moment, the camera goes to the side of them the scene's rig stands on, turns
   round them in 45° steps when their own arms or something else hides them from there, and
-  does not start within half a metre of anything (a wall, a panel that hangs in the room).
+  does not start within half a metre of anything (a wall, a panel that hangs in the room;
+  not tier 1, which rides the camera itself). `FirstViewPending` says whether that first
+  view is still to be chosen.
   The end effectors sit below the middle of the view, which leaves room for the menu above
   one. Keys and the middle button move and turn it from there.
 - **The tiers.** Tier 1 (Menu, Undo, Redo) rides the camera at the top of the view (it is
