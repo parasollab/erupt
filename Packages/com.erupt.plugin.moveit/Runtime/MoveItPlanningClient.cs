@@ -369,6 +369,42 @@ namespace Erupt.Plugins.MoveIt
         }
 
         /// <summary>
+        /// Where the ROS robot is, as a start state for a plan: the Unity robot's joint state
+        /// with every joint the ROS robot has reported at the reported position. Null until the
+        /// ROS robot has reported all of the arm's joints (the connection has just come up, or
+        /// a trajectory was sent a moment ago and no state has arrived since). Unlike
+        /// <see cref="CaptureRobotState"/> it does not depend on where the user has left the
+        /// robot in Unity.
+        /// </summary>
+        public RobotStateMsg CaptureReportedState()
+        {
+            if (robot == null) return null;
+            foreach (string joint in ToRosNames(robot.JointNames.ToArray()))
+                if (!reportedJoints.ContainsKey(joint)) return null;
+
+            RobotStateMsg state = CaptureRobotState();
+            JointStateMsg joints = state.joint_state;
+            for (int i = 0; i < joints.name.Length; i++)
+                if (reportedJoints.TryGetValue(joints.name[i], out double reported)) joints.position[i] = reported;
+            return state;
+        }
+
+        /// <summary>
+        /// How far the ROS robot is from a set of joint positions (ROS joint names): the worst
+        /// joint, in radians or metres. Infinite while a joint has not been reported.
+        /// </summary>
+        public double ReportedDistanceTo(string[] rosJoints, double[] positions)
+        {
+            double worst = 0;
+            for (int i = 0; i < rosJoints.Length && i < positions.Length; i++)
+            {
+                if (!reportedJoints.TryGetValue(rosJoints[i], out double at)) return double.PositiveInfinity;
+                worst = Math.Max(worst, Math.Abs(at - positions[i]));
+            }
+            return worst;
+        }
+
+        /// <summary>
         /// Show the ROS robot's joint states on the Unity robot from now on (true), or stop
         /// doing so (false, which also stops following an execution). The mirror also stops by
         /// itself when something else takes the robot's pose (<see cref="IRobotModel.ControlTaken"/>):
@@ -571,6 +607,9 @@ namespace Erupt.Plugins.MoveIt
                     });
                 });
         }
+
+        /// <summary>True while a plan request is waiting for MoveIt's answer.</summary>
+        public bool IsPlanning => pendingPlans.Count > 0;
 
         private const float QueryTimeoutSeconds = 4f;
         private float querySentAt;

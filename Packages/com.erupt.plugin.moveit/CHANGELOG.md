@@ -5,6 +5,17 @@ All notable changes to `com.erupt.plugin.moveit` are documented here. The format
 
 ## [Unreleased]
 
+### Added (a robot sent to a named pose)
+
+- `MoveItPlugin.MoveToPose(robot, poseName, status)`: plans from where the ROS robot is to a
+  named pose of the robot's profile and executes the plan at once, the Unity robot following.
+  It leaves no plan handle, start or goal, sends nothing to a robot that is there already,
+  and reports what keeps the robot from getting there as a status and a refusal.
+  `IsMovingToPose(robot)` says whether one is under way.
+- `MoveItPlanningClient.CaptureReportedState()` (the joint state the ROS robot last
+  reported, as a start state; null until it has reported the arm's joints),
+  `ReportedDistanceTo(rosJoints, positions)` and `IsPlanning`.
+
 ### Changed (the ROS address can change while the app runs)
 
 - When the user sends the connection to another ROS address (the Settings tab,

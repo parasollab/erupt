@@ -16,6 +16,10 @@ Controls live in three places, called tiers. Nothing else in the app is a menu.
   - an obstacle: **Resize**, **Delete**, **Snap to Surface**, **Duplicate**
   - the end effector: **Set Start**, **Set Goal**, **Plan**, then **Open/Close Gripper**
   - a plan: **Execute**, **Preview** (or **Stop Preview** while it plays)
+
+  **Hide**, at the right of the menu's header, puts the menu away without deselecting, so
+  you can look at the selected thing and move it with nothing over it. A small **Show menu**
+  tab stays in its place and brings the menu back. See [Putting a menu away](#putting-a-menu-away).
 - **Tier 3, the panel.** Open it with **Menu** on the wrist bar, with the controller's Menu
   button, or with the hand menu gesture. It shows one tab at a time:
   - **Scene**: add a cube, sphere or cylinder
@@ -23,7 +27,7 @@ Controls live in three places, called tiers. Nothing else in the app is a menu.
     robot's joints
   - **MTC**: the pick-and-place recorder, the stage tree and the best solutions
   - **Demonstrations**: record, replay and publish
-  - **Settings**: the ROS address and the collision haptics (see below)
+  - **Settings**: the ROS address, the collision haptics and the guide (see below)
 
   A tab is there only when its module is: without the MTC package there is no MTC tab, and
   the same goes for the actions a module adds to the menus.
@@ -90,6 +94,8 @@ Tier 3, the panel, tab by tab:
 
 After the robot has moved, choose **Set Start** again before the next plan.
 
+In the kitchen scene a [guide](#the-guide) leads you through these steps the first time.
+
 <div class="shot-pair">
   <figure class="guide-shot">
     <a href="../images/obstacle-menu.webp"><img width="1600" height="1000" src="../images/obstacle-menu.webp" alt="A cube on the counter next to the robot, selected, with its menu: Resize, Delete, Snap to Surface, Duplicate." loading="lazy"></a>
@@ -131,6 +137,77 @@ the tab shows the planner's reason.
 For a demonstration, press Record in the Demonstrations tab, move the
 robot by its handle, and stop. You can replay the demonstration and publish it to ROS. See
 [Collecting demonstrations](demonstrations.md).
+
+## Putting a menu away
+
+The menu on a selection stands just above the selected thing. When it is in the way, for
+example while you carry an obstacle to its place, press **Hide** in the menu's header. The
+menu goes and a small **Show menu** tab stays where it stood. The selection is kept, and
+the selected thing can be pointed at, grabbed and moved as before. Press **Show menu** to
+get the buttons back.
+
+A menu you have put away stays away when you select something else: the next selection
+shows the tab, not the open menu. It is open again the next time the app starts.
+
+<div class="shot-pair">
+  <figure class="guide-shot">
+    <a href="../images/menu-open.webp"><img width="1600" height="1000" src="../images/menu-open.webp" alt="The End Effector menu above the selected end effector, with Hide at the right end of its header. The guide's card beside the robot asks for the hand to be moved." loading="lazy"></a>
+    <figcaption><strong>Hide</strong> is at the right end of the menu's header.</figcaption>
+  </figure>
+  <figure class="guide-shot">
+    <a href="../images/menu-hidden.webp"><img width="1600" height="1000" src="../images/menu-hidden.webp" alt="The same end effector, still selected, with only a small Show menu tab above it. The guide has framed the tab, because the next button it asks for is on the menu." loading="lazy"></a>
+    <figcaption>The menu put away: the <strong>Show menu</strong> tab brings it back. Here the guide points at the tab, because its next step needs a button of the menu.</figcaption>
+  </figure>
+</div>
+
+## The guide
+
+The kitchen scene (`KitchenFR3`) has a guide for people who have never used the app. It
+leads through planning one motion, in five steps: select the robot's hand, **Set Start**,
+move the hand, **Set Goal**, **Plan**. When the plan arrives and the blue copy of the robot
+plays it, the card says **Done**. Running the plan on the robot is not part of the guide;
+**Execute** is on the plan's menu as always.
+
+- **A card beside the robot** says which step you are at, what to do, and which control to
+  use: the trigger and the grip on a controller, a pinch with tracked hands, the mouse
+  buttons in the editor. After half a minute on one step it adds a hint.
+- **A pointer** shows where: an arrow at the ball on the robot's hand, or a frame round the
+  menu button to press.
+- **In the headset the guide puts you in front of the robot** when the app starts, close
+  enough to read the menus.
+
+The guide only watches what you do. You can do the steps in another order, do something
+else in between, or ignore it, and the card shows the step you are really at. When the
+planner finds no way, or the robot is not connected, the card says so.
+
+<figure class="guide-shot">
+  <a href="../images/guide-step.webp"><img width="1600" height="1000" src="../images/guide-step.webp" alt="The kitchen scene with the end effector selected. A dark card beside the robot reads Step 2 of 5, Press Set Start, with a short explanation and the control to use. A yellow frame is round the Set Start button of the menu, with an arrow pointing at it." loading="lazy"></a>
+  <figcaption>Step 2: the card says what to press and why, and the frame and the arrow show where. The picture is from the editor, so the card names the mouse button; in the headset it names the trigger.</figcaption>
+</figure>
+
+### Running it as a demo
+
+**Restart demo**, on the card, is for the person who runs the demo. The card never asks
+for it and never points at it. It puts everything back for the next person: the start, the
+goal and the plan go, the robot returns to its starting pose if it was moved (a motion
+MoveIt plans, like any other), and the scene is loaded again, which removes any obstacle
+that was added and puts the next person in front of the robot. In the middle of the steps
+the button asks for a second press, so that a stray press does not throw away what the
+person has done; once the card says **Done**, one press is enough.
+
+If the robot's computer cannot be reached, **Restart demo** still loads the scene again; the
+robot then stays where it is.
+
+### Switching the guide off
+
+The panel's **Settings** tab has **Guide: on / off**. Off takes away the card, the pointer
+and the placing in front of the robot, and is remembered the next time you start the app.
+Everything else works the same either way.
+
+To have the guide in a scene of your own, add the `DemoGuide` component (in
+`Assets/Erupt.App/Guide`) to an empty object in the scene. It needs the ERUPT root, a
+robot and the MoveIt plugin, and finds them by itself. Its fields set where the card
+stands, how far from the robot you are put, and how long it waits before giving a hint.
 
 ## Controllers and hands
 

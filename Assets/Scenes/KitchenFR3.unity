@@ -176,6 +176,7 @@ MonoBehaviour:
     beta: 0
     precisionScale: 1
     axisDeadzone: 0.05
+  refusalCoalesceSeconds: 0.5
   logRefusals: 1
 --- !u!4 &107977296
 Transform:
@@ -1182,6 +1183,18 @@ MonoBehaviour:
       m_SingletonActionBindings: []
       m_Flags: 0
     m_Reference: {fileID: 0}
+  hapticAction:
+    m_UseReference: 0
+    m_Action:
+      m_Name: 
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: cf9d8dcc-6238-4111-822e-8525ddc7829a
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
 --- !u!1 &624433350
 GameObject:
   m_ObjectHideFlags: 0
@@ -1737,6 +1750,18 @@ MonoBehaviour:
       m_SingletonActionBindings: []
       m_Flags: 0
     m_Reference: {fileID: 1007401884413673255, guid: c348712bda248c246b8c49b3db54643f, type: 3}
+  hapticAction:
+    m_UseReference: 0
+    m_Action:
+      m_Name: 
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: e0464c70-6f33-4c6b-972f-b381167df563
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
 --- !u!1001 &906768396
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2387,6 +2412,61 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1224889469}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1242048701
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1242048703}
+  - component: {fileID: 1242048702}
+  m_Layer: 0
+  m_Name: DemoGuide
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1242048702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1242048701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9359c3a85864eadb3987696735340ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Erupt.App::Erupt.App.Guide.DemoGuide
+  showGuide: 1
+  cardOffset: {x: 0.82, y: 0.52, z: 0.05}
+  cardFollowDistance: 0.3
+  cardGlideSeconds: 0.35
+  placeUser: 1
+  userDistance: 1.25
+  minimumMove: 0.08
+  hintSeconds: 30
+  helpSeconds: 75
+  returnRobotOnRestart: 1
+  restartTimeoutSeconds: 45
+--- !u!4 &1242048703
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1242048701}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -3280,10 +3360,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21082724386042f58965f7f45b24d1e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Erupt.Interaction.Backends.OpenXR::Erupt.Interaction.Backends::CollisionHaptics
+  hapticsOn: 1
   maxIntensity: 1
   minDistance: 0.3
+  showInSettings: 1
+  rememberSettings: 1
+  ui: {fileID: 0}
   leftHapticAction: {fileID: -8785819595477538065, guid: c348712bda248c246b8c49b3db54643f, type: 3}
   rightHapticAction: {fileID: -8222252007134549311, guid: c348712bda248c246b8c49b3db54643f, type: 3}
+  router: {fileID: 0}
   tipLink: {fileID: 0}
   excludeTransforms:
   - {fileID: 0}
@@ -3803,7 +3888,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1000011928778752, guid: bac85bcbcdc58924f840d203376147c2, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 224000010550048884, guid: bac85bcbcdc58924f840d203376147c2, type: 3}
       propertyPath: m_Pivot.x
@@ -4611,6 +4696,9 @@ MonoBehaviour:
   anchor: {fileID: 1930000018}
   controller: {fileID: 1482355975519924573}
   handedness: 1
+  controllerPosition: {x: 0, y: 0.05, z: -0.12}
+  controllerEuler: {x: 45, y: -20, z: 0}
+  controllerScale: 0.4
   handPosition: {x: 0, y: 0.06, z: 0}
   handEuler: {x: 0, y: 0, z: 0}
 --- !u!1 &1930000017
@@ -5306,3 +5394,4 @@ SceneRoots:
   - {fileID: 1758082747}
   - {fileID: 1360108468}
   - {fileID: 1859034521}
+  - {fileID: 1242048703}

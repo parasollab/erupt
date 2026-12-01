@@ -50,6 +50,11 @@ beyond the one Unity itself asks for.
 
 ### Plan your first motion
 
+A card beside the robot leads you through the steps below as far as the plan, one at a
+time, and a yellow arrow or frame shows what to click next. This is the scene's
+[guide](using-the-app.md#the-guide); you can follow it or the pictures here, which show the
+same steps without it.
+
 <fieldset class="motion-steps" aria-labelledby="plan-your-first-motion">
   <div class="motion-frames">
     <input id="motion-select" aria-controls="select-frame" type="radio" name="motion-step" checked>
@@ -101,9 +106,10 @@ runs on the same computer.
 3. Open **File > Build Profiles**, switch to Android, connect the headset, and choose
    **Build And Run**. The app starts in the first scene of the profile's scene list, which
    is `KitchenFR3`.
-4. In the headset, the bar on your left wrist has **Menu**, **Undo** and **Redo**. Point at
-   the end effector and pull the trigger to select it, hold the grip to drag its handle, and
-   use the menu next to it as you did with the mouse.
+4. In the headset, you start in front of the robot, and the card beside it leads you through
+   the same steps with the controllers: point at the end effector and pull the trigger to
+   select it, hold the grip to drag its handle, and use the menu next to it as you did with
+   the mouse. The bar on your left wrist has **Menu**, **Undo** and **Redo**.
 
 [Using the app](using-the-app.md) explains all the controls.
 

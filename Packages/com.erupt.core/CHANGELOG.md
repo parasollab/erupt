@@ -6,6 +6,28 @@ All notable changes to `com.erupt.core` are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Desktop controls: the frame key (`F`, "view the robots") pressed from the framed view, or
+  after only a small move, sent the camera an eighth of a turn round the robots. Tier 1 rides
+  the camera and has a collider like every panel, and it counted as something standing where
+  the camera would go. What rides the view no longer counts (`DesktopControls.FrameRobots`).
+
+### Added
+
+- `DesktopControls.FirstViewPending`: true until the controls have chosen their first view
+  of the robots. The desktop tests wait for it, and hold keys by frame time, instead of
+  waiting a length of wall time; they failed now and then on a machine whose frames stall.
+
+### Added (a tier 2 menu can be put away)
+
+- **Hide**, at the right end of a tier 2 menu's header, puts the menu away without giving
+  up the selection, and leaves a small **Show menu** tab that brings it back
+  (`ContextualMenuView.Minimised`, `MinimisedChanged`, `MinimiseButton`, `RestoreButton`).
+  The canvas and its press-consuming collider shrink to the tab. The menu stays as the user
+  left it from one selection to the next. `InteractiveElementCount` still counts the verbs
+  only (zero while the menu is away).
+
 ### Added (the ROS address, set while the app runs)
 
 - The Settings tab has a **ROS connection** section (`RosConnectionSection`, added by
