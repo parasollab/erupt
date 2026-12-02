@@ -1,0 +1,1426 @@
+{
+ "format": "erupt-environment",
+ "version": 1,
+ "name": "three_robot_cell",
+ "source": {
+  "kind": "mjcf",
+  "file": "three_robot_cell.xml",
+  "generator": "erupt_sim_import 1.0.0"
+ },
+ "frame": "right-handed, Z up, metres",
+ "meshFile": "meshes.bin",
+ "meshByteLength": 38520,
+ "materials": [
+  {
+   "name": "grey",
+   "color": [
+    0.0732,
+    0.0732,
+    0.0732,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "baseColorTexture": "",
+   "ormTexture": "",
+   "transparent": false
+  },
+  {
+   "name": "wood",
+   "color": [
+    0.2633,
+    0.1005,
+    0.0331,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "baseColorTexture": "",
+   "ormTexture": "",
+   "transparent": false
+  },
+  {
+   "name": "paint",
+   "color": [
+    0.6038,
+    0.0331,
+    0.0196,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "baseColorTexture": "",
+   "ormTexture": "",
+   "transparent": false
+  },
+  {
+   "name": "steel",
+   "color": [
+    0.3185,
+    0.3185,
+    0.3801,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "baseColorTexture": "",
+   "ormTexture": "",
+   "transparent": false
+  },
+  {
+   "name": "glass",
+   "color": [
+    0.214,
+    0.448,
+    0.7874,
+    0.4
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "baseColorTexture": "",
+   "ormTexture": "",
+   "transparent": true
+  }
+ ],
+ "meshes": [
+  {
+   "name": "floor_visual",
+   "vertexCount": 24,
+   "positionOffset": 0,
+   "normalOffset": 288,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 576,
+     "indexCount": 36,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "post_visual",
+   "vertexCount": 98,
+   "positionOffset": 720,
+   "normalOffset": 1896,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 3072,
+     "indexCount": 288,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "table_visual",
+   "vertexCount": 416,
+   "positionOffset": 4224,
+   "normalOffset": 9216,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 14208,
+     "indexCount": 1188,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "crate_visual",
+   "vertexCount": 24,
+   "positionOffset": 18960,
+   "normalOffset": 19248,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 19536,
+     "indexCount": 36,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "crate_hull",
+   "vertexCount": 8,
+   "positionOffset": 19680,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 19776,
+     "indexCount": 36,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "ball_visual",
+   "vertexCount": 312,
+   "positionOffset": 19920,
+   "normalOffset": 23664,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 27408,
+     "indexCount": 1584,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "ball_hull",
+   "vertexCount": 62,
+   "positionOffset": 33744,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 34488,
+     "indexCount": 360,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "bracket_visual",
+   "vertexCount": 12,
+   "positionOffset": 35928,
+   "normalOffset": 36072,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 36216,
+     "indexCount": 60,
+     "material": 3
+    }
+   ]
+  },
+  {
+   "name": "bracket_collision",
+   "vertexCount": 10,
+   "positionOffset": 36456,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 36576,
+     "indexCount": 48,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "bracket_hull",
+   "vertexCount": 10,
+   "positionOffset": 36768,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 36888,
+     "indexCount": 48,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "cabinet_visual",
+   "vertexCount": 48,
+   "positionOffset": 37080,
+   "normalOffset": 37656,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 38232,
+     "indexCount": 36,
+     "material": 1
+    },
+    {
+     "indexOffset": 38376,
+     "indexCount": 36,
+     "material": 4
+    }
+   ]
+  }
+ ],
+ "bodies": [
+  {
+   "id": "floor",
+   "name": "floor",
+   "sourcePath": "geom:floor",
+   "role": "ground",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 0,
+   "collisionMesh": -1,
+   "hullMesh": -1,
+   "primitives": [
+    {
+     "shape": "box",
+     "size": [
+      10.0,
+      10.0,
+      0.02
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -0.01
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "post",
+   "name": "post",
+   "sourcePath": "geom:post",
+   "role": "static",
+   "position": [
+    -0.5,
+    1.0,
+    0.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 1,
+   "collisionMesh": -1,
+   "hullMesh": -1,
+   "primitives": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.1,
+      0.1,
+      1.2
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "table",
+   "name": "table",
+   "sourcePath": "body:table",
+   "role": "static",
+   "position": [
+    1.0,
+    0.5,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 2,
+   "collisionMesh": -1,
+   "hullMesh": -1,
+   "primitives": [
+    {
+     "shape": "box",
+     "size": [
+      1.2,
+      0.8,
+      0.04
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.72
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.7
+     ],
+     "position": [
+      0.5,
+      0.3,
+      0.35
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.7
+     ],
+     "position": [
+      -0.5,
+      0.3,
+      0.35
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.7
+     ],
+     "position": [
+      0.5,
+      -0.3,
+      0.35
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.7
+     ],
+     "position": [
+      -0.5,
+      -0.3,
+      0.35
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "crate",
+   "name": "crate",
+   "sourcePath": "body:crate",
+   "role": "movable",
+   "position": [
+    1.0,
+    0.5,
+    0.79
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 3,
+   "collisionMesh": -1,
+   "hullMesh": 4,
+   "primitives": [
+    {
+     "shape": "box",
+     "size": [
+      0.1,
+      0.08,
+      0.1
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "ball",
+   "name": "ball",
+   "sourcePath": "body:ball",
+   "role": "movable",
+   "position": [
+    1.2,
+    0.6,
+    0.77
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 5,
+   "collisionMesh": -1,
+   "hullMesh": 6,
+   "primitives": [
+    {
+     "shape": "sphere",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "bracket",
+   "name": "bracket",
+   "sourcePath": "body:bracket",
+   "role": "movable",
+   "position": [
+    0.8,
+    0.3,
+    0.74
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.247404,
+    0.9689124
+   ],
+   "visualMesh": 7,
+   "collisionMesh": 8,
+   "hullMesh": 9,
+   "primitives": [],
+   "robot": ""
+  },
+  {
+   "id": "cabinet",
+   "name": "cabinet",
+   "sourcePath": "body:cabinet",
+   "role": "static",
+   "position": [
+    2.2,
+    -0.5,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.7071068,
+    0.7071068
+   ],
+   "visualMesh": 10,
+   "collisionMesh": -1,
+   "hullMesh": -1,
+   "primitives": [
+    {
+     "shape": "box",
+     "size": [
+      0.6,
+      0.5,
+      0.8
+     ],
+     "position": [
+      -0.0,
+      0.0,
+      0.4
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      0.5,
+      0.76
+     ],
+     "position": [
+      0.31,
+      0.0,
+      0.4
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  }
+ ],
+ "robots": [
+  {
+   "name": "left",
+   "sourcePath": "body:left",
+   "links": [
+    {
+     "name": "world",
+     "sourcePath": "body:world",
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left",
+     "sourcePath": "body:left",
+     "position": [
+      0.6,
+      0.3,
+      0.74
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_link1",
+     "sourcePath": "body:left_link1",
+     "position": [
+      0.6,
+      0.3,
+      0.82
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_link2",
+     "sourcePath": "body:left_link2",
+     "position": [
+      0.6,
+      0.3,
+      0.96
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_link3",
+     "sourcePath": "body:left_link3",
+     "position": [
+      0.6,
+      0.3,
+      1.1
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_link4",
+     "sourcePath": "body:left_link4",
+     "position": [
+      0.6,
+      0.3,
+      1.24
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_link5",
+     "sourcePath": "body:left_link5",
+     "position": [
+      0.6,
+      0.3,
+      1.38
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_link6",
+     "sourcePath": "body:left_link6",
+     "position": [
+      0.6,
+      0.3,
+      1.52
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_hand",
+     "sourcePath": "body:left_hand",
+     "position": [
+      0.6,
+      0.3,
+      1.66
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_finger1",
+     "sourcePath": "body:left_finger1",
+     "position": [
+      0.6,
+      0.33,
+      1.69
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "left_finger2",
+     "sourcePath": "body:left_finger2",
+     "position": [
+      0.6,
+      0.27,
+      1.69
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "name": "left_fixed",
+     "type": "fixed",
+     "parent": "world",
+     "child": "left",
+     "position": 0.0,
+     "hasPosition": false
+    },
+    {
+     "name": "left_joint1",
+     "type": "revolute",
+     "parent": "left",
+     "child": "left_link1",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "left_joint2",
+     "type": "revolute",
+     "parent": "left_link1",
+     "child": "left_link2",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "left_joint3",
+     "type": "revolute",
+     "parent": "left_link2",
+     "child": "left_link3",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "left_joint4",
+     "type": "revolute",
+     "parent": "left_link3",
+     "child": "left_link4",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "left_joint5",
+     "type": "revolute",
+     "parent": "left_link4",
+     "child": "left_link5",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "left_joint6",
+     "type": "revolute",
+     "parent": "left_link5",
+     "child": "left_link6",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "left_hand_fixed",
+     "type": "fixed",
+     "parent": "left_link6",
+     "child": "left_hand",
+     "position": 0.0,
+     "hasPosition": false
+    },
+    {
+     "name": "left_finger_joint1",
+     "type": "prismatic",
+     "parent": "left_hand",
+     "child": "left_finger1",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "left_finger_joint2",
+     "type": "prismatic",
+     "parent": "left_hand",
+     "child": "left_finger2",
+     "position": 0.0,
+     "hasPosition": true
+    }
+   ],
+   "arms": [
+    {
+     "name": "arm",
+     "baseLink": "left",
+     "tipLink": "left_link6",
+     "joints": [
+      "left_joint1",
+      "left_joint2",
+      "left_joint3",
+      "left_joint4",
+      "left_joint5",
+      "left_joint6"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "right",
+   "sourcePath": "body:right",
+   "links": [
+    {
+     "name": "world",
+     "sourcePath": "body:world",
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "right",
+     "sourcePath": "body:right",
+     "position": [
+      1.4,
+      0.7,
+      0.74
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_link1",
+     "sourcePath": "body:right_link1",
+     "position": [
+      1.4,
+      0.7,
+      0.82
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_link2",
+     "sourcePath": "body:right_link2",
+     "position": [
+      1.4,
+      0.7,
+      0.96
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_link3",
+     "sourcePath": "body:right_link3",
+     "position": [
+      1.4,
+      0.7,
+      1.1
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_link4",
+     "sourcePath": "body:right_link4",
+     "position": [
+      1.4,
+      0.7,
+      1.24
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_link5",
+     "sourcePath": "body:right_link5",
+     "position": [
+      1.4,
+      0.7,
+      1.38
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_link6",
+     "sourcePath": "body:right_link6",
+     "position": [
+      1.4,
+      0.7,
+      1.52
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_hand",
+     "sourcePath": "body:right_hand",
+     "position": [
+      1.4,
+      0.7,
+      1.66
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_finger1",
+     "sourcePath": "body:right_finger1",
+     "position": [
+      1.374019,
+      0.685,
+      1.69
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    },
+    {
+     "name": "right_finger2",
+     "sourcePath": "body:right_finger2",
+     "position": [
+      1.425981,
+      0.715,
+      1.69
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.8660254,
+      0.5
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "name": "right_fixed",
+     "type": "fixed",
+     "parent": "world",
+     "child": "right",
+     "position": 0.0,
+     "hasPosition": false
+    },
+    {
+     "name": "right_joint1",
+     "type": "revolute",
+     "parent": "right",
+     "child": "right_link1",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "right_joint2",
+     "type": "revolute",
+     "parent": "right_link1",
+     "child": "right_link2",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "right_joint3",
+     "type": "revolute",
+     "parent": "right_link2",
+     "child": "right_link3",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "right_joint4",
+     "type": "revolute",
+     "parent": "right_link3",
+     "child": "right_link4",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "right_joint5",
+     "type": "revolute",
+     "parent": "right_link4",
+     "child": "right_link5",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "right_joint6",
+     "type": "revolute",
+     "parent": "right_link5",
+     "child": "right_link6",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "right_hand_fixed",
+     "type": "fixed",
+     "parent": "right_link6",
+     "child": "right_hand",
+     "position": 0.0,
+     "hasPosition": false
+    },
+    {
+     "name": "right_finger_joint1",
+     "type": "prismatic",
+     "parent": "right_hand",
+     "child": "right_finger1",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "right_finger_joint2",
+     "type": "prismatic",
+     "parent": "right_hand",
+     "child": "right_finger2",
+     "position": 0.0,
+     "hasPosition": true
+    }
+   ],
+   "arms": [
+    {
+     "name": "arm",
+     "baseLink": "right",
+     "tipLink": "right_link6",
+     "joints": [
+      "right_joint1",
+      "right_joint2",
+      "right_joint3",
+      "right_joint4",
+      "right_joint5",
+      "right_joint6"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wall",
+   "sourcePath": "body:wall",
+   "links": [
+    {
+     "name": "world",
+     "sourcePath": "body:world",
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "wall",
+     "sourcePath": "body:wall",
+     "position": [
+      1.0,
+      -0.4,
+      1.2
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_link1",
+     "sourcePath": "body:wall_link1",
+     "position": [
+      1.0,
+      -0.32,
+      1.2
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_link2",
+     "sourcePath": "body:wall_link2",
+     "position": [
+      1.0,
+      -0.18,
+      1.2
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_link3",
+     "sourcePath": "body:wall_link3",
+     "position": [
+      1.0,
+      -0.04,
+      1.2
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_link4",
+     "sourcePath": "body:wall_link4",
+     "position": [
+      1.0,
+      0.1,
+      1.2
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_link5",
+     "sourcePath": "body:wall_link5",
+     "position": [
+      1.0,
+      0.24,
+      1.2
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_link6",
+     "sourcePath": "body:wall_link6",
+     "position": [
+      1.0,
+      0.38,
+      1.2
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_hand",
+     "sourcePath": "body:wall_hand",
+     "position": [
+      1.0,
+      0.52,
+      1.2
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_finger1",
+     "sourcePath": "body:wall_finger1",
+     "position": [
+      1.0,
+      0.55,
+      1.17
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "name": "wall_finger2",
+     "sourcePath": "body:wall_finger2",
+     "position": [
+      1.0,
+      0.55,
+      1.23
+     ],
+     "rotation": [
+      -0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "name": "wall_fixed",
+     "type": "fixed",
+     "parent": "world",
+     "child": "wall",
+     "position": 0.0,
+     "hasPosition": false
+    },
+    {
+     "name": "wall_joint1",
+     "type": "revolute",
+     "parent": "wall",
+     "child": "wall_link1",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "wall_joint2",
+     "type": "revolute",
+     "parent": "wall_link1",
+     "child": "wall_link2",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "wall_joint3",
+     "type": "revolute",
+     "parent": "wall_link2",
+     "child": "wall_link3",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "wall_joint4",
+     "type": "revolute",
+     "parent": "wall_link3",
+     "child": "wall_link4",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "wall_joint5",
+     "type": "revolute",
+     "parent": "wall_link4",
+     "child": "wall_link5",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "wall_joint6",
+     "type": "revolute",
+     "parent": "wall_link5",
+     "child": "wall_link6",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "wall_hand_fixed",
+     "type": "fixed",
+     "parent": "wall_link6",
+     "child": "wall_hand",
+     "position": 0.0,
+     "hasPosition": false
+    },
+    {
+     "name": "wall_finger_joint1",
+     "type": "prismatic",
+     "parent": "wall_hand",
+     "child": "wall_finger1",
+     "position": 0.0,
+     "hasPosition": true
+    },
+    {
+     "name": "wall_finger_joint2",
+     "type": "prismatic",
+     "parent": "wall_hand",
+     "child": "wall_finger2",
+     "position": 0.0,
+     "hasPosition": true
+    }
+   ],
+   "arms": [
+    {
+     "name": "arm",
+     "baseLink": "wall",
+     "tipLink": "wall_link6",
+     "joints": [
+      "wall_joint1",
+      "wall_joint2",
+      "wall_joint3",
+      "wall_joint4",
+      "wall_joint5",
+      "wall_joint6"
+     ]
+    }
+   ]
+  }
+ ],
+ "warnings": [
+  "cabinet: its joints are fixed at their pose in the model."
+ ]
+}

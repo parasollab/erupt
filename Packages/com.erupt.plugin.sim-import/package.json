@@ -1,0 +1,26 @@
+{
+  "name": "com.erupt.plugin.sim-import",
+  "version": "1.0.0-preview.1",
+  "displayName": "ERUPT Simulation Import",
+  "description": "Editor tool that turns a simulator environment into an ERUPT scene: a USD file, a MuJoCo model, or a scene captured from a running Isaac Lab environment. Fixed geometry is shown and sent to MoveIt as collision objects, loose objects can be grabbed and are planned around, and ERUPT robots stand where the simulator's robots stood. The conversion is a Python tool inside the package (Python~), which needs usd-core or mujoco; the Unity side needs nothing beyond ERUPT.",
+  "unity": "6000.3",
+  "license": "BSD-3-Clause",
+  "dependencies": {
+    "com.erupt.core": "1.0.0-preview.1",
+    "com.erupt.plugin.moveit": "1.0.0-preview.1"
+  },
+  "keywords": [
+    "robotics",
+    "xr",
+    "erupt",
+    "plugin",
+    "usd",
+    "isaac-sim",
+    "mujoco"
+  ],
+  "author": {
+    "name": "Parasol Lab, UIUC",
+    "email": "parasol-opensource@cs.illinois.edu",
+    "url": "https://parasollab.web.illinois.edu"
+  }
+}

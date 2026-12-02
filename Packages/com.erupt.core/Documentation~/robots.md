@@ -14,7 +14,7 @@ and controllers.
 
 | Package | Prefab (`Robots/`) | ROS side |
 |---|---|---|
-| `com.erupt.robot.franka` | `FR3` (Franka hand) | `ROBOT=fr3` |
+| `com.erupt.robot.franka` | `FR3`, `Panda` (Franka hand) | `ROBOT=fr3`, `ROBOT=panda` |
 | `com.erupt.robot.universal-robots` | `UR5e`, `UR10e` (Robotiq 2F-85) | `ROBOT=ur5e`, `ROBOT=ur10e` |
 | `com.erupt.robot.kinova` | `Gen3` (7 joints, Robotiq 2F-85) | `ROBOT=kinova_gen3` |
 | `com.erupt.robot.ufactory` | `xArm7` (xArm gripper) | `ROBOT=xarm7` |

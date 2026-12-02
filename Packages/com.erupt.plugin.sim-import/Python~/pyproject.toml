@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "erupt-sim-import"
+version = "1.0.0"
+description = "Converts a USD or MuJoCo environment into an ERUPT environment bundle for Unity."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "BSD-3-Clause" }
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+
+[project.optional-dependencies]
+# Inside Isaac Sim, use its own pxr: do not install usd-core there.
+usd = ["usd-core>=23.11"]
+mjcf = ["mujoco>=3.1", "pillow>=10"]
+test = ["pytest>=7", "usd-core>=23.11", "mujoco>=3.1", "pillow>=10"]
+
+[project.scripts]
+erupt-sim-import = "erupt_sim_import.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-p no:cacheprovider"

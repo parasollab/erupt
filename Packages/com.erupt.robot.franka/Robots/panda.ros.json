@@ -1,0 +1,40 @@
+{
+  "robot": "panda",
+  "planning_frame": "world",
+  "arm_group": "panda_arm",
+  "arm_joints": [
+    "panda_joint1",
+    "panda_joint2",
+    "panda_joint3",
+    "panda_joint4",
+    "panda_joint5",
+    "panda_joint6",
+    "panda_joint7"
+  ],
+  "joint_states_topic": "joint_states",
+  "trajectory_command_topic": "panda_arm_controller/joint_trajectory",
+  "named_poses": {
+    "hand": [
+      "open",
+      "close"
+    ],
+    "panda_arm": [
+      "ready",
+      "extended",
+      "transport"
+    ]
+  },
+  "base_link": "panda_link0",
+  "gripper_controller": {
+    "name": "panda_hand_controller",
+    "type": "parallel_gripper_action_controller/GripperActionController",
+    "joints": [
+      "panda_finger_joint1"
+    ]
+  },
+  "gripper_group": "hand",
+  "end_effector_link": "panda_link8",
+  "initial_pose": "ready",
+  "gripper_open_pose": "open",
+  "gripper_closed_pose": "close"
+}

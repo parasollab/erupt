@@ -10,6 +10,14 @@
       "endEffectorLink": "fr3_hand_tcp"
     },
     {
+      "urdfPath": "Tools/robot-descriptions/out/panda/panda.urdf",
+      "srdfPath": "Tools/robot-descriptions/out/panda/panda.srdf",
+      "rosNamesPath": "Tools/robot-descriptions/out/panda/panda.ros.json",
+      "displayName": "Franka Emika Panda",
+      "assetName": "Panda",
+      "outputFolder": "Packages/com.erupt.robot.franka/Robots"
+    },
+    {
       "urdfPath": "Tools/robot-descriptions/out/ur5e/ur5e.urdf",
       "srdfPath": "Tools/robot-descriptions/out/ur5e/ur5e.srdf",
       "rosNamesPath": "Tools/robot-descriptions/out/ur5e/ur5e.ros.json",

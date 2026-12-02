@@ -1,0 +1,31 @@
+{
+    "name": "Erupt.Plugins.SimImport.Editor",
+    "rootNamespace": "Erupt.Plugins.SimImport.Editor",
+    "references": [
+        "Erupt.Plugins.MoveIt",
+        "Erupt.Environment",
+        "Erupt.Robot",
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.XR.CoreUtils"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "ERUPT_ROS_TCP_CONNECTOR",
+        "ROS2"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.robotics.ros-tcp-connector",
+            "expression": "",
+            "define": "ERUPT_ROS_TCP_CONNECTOR"
+        }
+    ],
+    "noEngineReferences": false
+}

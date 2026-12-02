@@ -18,6 +18,8 @@
       href: demonstrations.md
     - name: AR placement (optional)
       href: ar.md
+    - name: Importing a simulation environment
+      href: import-a-simulation.md
 - name: Extend
   items:
     - name: Adding a robot

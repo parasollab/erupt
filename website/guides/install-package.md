@@ -25,7 +25,8 @@ Add each the same way. Add the MoveIt plugin before the MTC plugin.
 | MoveIt plugin: planning and execution | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.plugin.moveit` |
 | MTC plugin: pick and place | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.plugin.mtc` |
 | Demonstration plugin: recording demonstrations | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.plugin.demonstration` |
-| Franka Research 3 | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.robot.franka` |
+| Simulation import: scenes from Isaac Sim (USD) and MuJoCo environments | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.plugin.sim-import` |
+| Franka Research 3, Franka Emika Panda | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.robot.franka` |
 | Universal Robots UR5e, UR10e | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.robot.universal-robots` |
 | Kinova Gen3 | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.robot.kinova` |
 | UFactory xArm7 | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.robot.ufactory` |

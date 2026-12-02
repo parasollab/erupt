@@ -1,0 +1,178 @@
+<!-- Test fixture of erupt_sim_import: a work cell with three small six-joint arms (one yawed,
+     one wall-mounted), a table, a floor, loose objects (a box, a ball, a concave bracket) and a
+     cabinet with an unactuated door. Not a model of anything real. -->
+<mujoco model="three_robot_cell">
+  <compiler angle="radian"/>
+  <asset>
+    <material name="steel" rgba="0.6 0.6 0.65 1"/>
+    <material name="wood" rgba="0.55 0.35 0.2 1"/>
+    <material name="paint" rgba="0.8 0.2 0.15 1"/>
+    <material name="glass" rgba="0.5 0.7 0.9 0.4"/>
+    <material name="grey" rgba="0.3 0.3 0.3 1"/>
+    <!-- An L-shaped bracket: concave, so its hull is not its shape. -->
+    <mesh name="bracket"
+          vertex="0 0 0  0.12 0 0  0.12 0.03 0  0.03 0.03 0  0.03 0.1 0  0 0.1 0
+                  0 0 0.02  0.12 0 0.02  0.12 0.03 0.02  0.03 0.03 0.02  0.03 0.1 0.02  0 0.1 0.02"
+          face="0 2 1  0 3 2  0 5 3  3 5 4
+                6 7 8  6 8 9  6 9 11  9 10 11
+                0 1 7  0 7 6  1 2 8  1 8 7  2 3 9  2 9 8
+                3 4 10  3 10 9  4 5 11  4 11 10  5 0 6  5 6 11"/>
+  </asset>
+  <default>
+    <default class="visual"><geom contype="0" conaffinity="0" group="2"/></default>
+    <default class="collision"><geom group="3"/></default>
+  </default>
+  <worldbody>
+    <geom name="floor" type="plane" size="0 0 0.05" material="grey"/>
+    <geom name="post" type="cylinder" size="0.05 0.6" pos="-0.5 1.0 0.6" material="grey"/>
+    <body name="table" pos="1.0 0.5 0.0">
+      <geom name="table_top" type="box" size="0.6 0.4 0.02" pos="0 0 0.72" material="wood"/>
+      <geom name="table_leg1" type="cylinder" size="0.03 0.35" pos="0.5 0.3 0.35" material="wood"/>
+      <geom name="table_leg2" type="cylinder" size="0.03 0.35" pos="-0.5 0.3 0.35" material="wood"/>
+      <geom name="table_leg3" type="cylinder" size="0.03 0.35" pos="0.5 -0.3 0.35" material="wood"/>
+      <geom name="table_leg4" type="cylinder" size="0.03 0.35" pos="-0.5 -0.3 0.35" material="wood"/>
+    </body>
+    <body name="crate" pos="1.0 0.5 0.79">
+      <freejoint/>
+      <geom type="box" size="0.05 0.04 0.05" material="paint"/>
+    </body>
+    <body name="ball" pos="1.2 0.6 0.77">
+      <freejoint/>
+      <geom type="sphere" size="0.03" material="paint"/>
+    </body>
+    <body name="bracket" pos="0.8 0.3 0.74" euler="0 0 0.5">
+      <freejoint/>
+      <geom type="mesh" mesh="bracket" material="steel"/>
+    </body>
+    <body name="cabinet" pos="2.2 -0.5 0" euler="0 0 1.5707963">
+      <geom type="box" size="0.3 0.25 0.4" pos="0 0 0.4" material="wood"/>
+      <body name="cabinet_door" pos="0.3 -0.25 0.4">
+        <joint name="cabinet_door_hinge" type="hinge" axis="0 0 1" range="0 1.6"/>
+        <geom type="box" size="0.01 0.25 0.38" pos="0.01 0.25 0" material="glass"/>
+      </body>
+    </body>
+    <body name="left" pos="0.6 0.3 0.74" euler="0 0 0">
+      <geom class="visual" type="cylinder" size="0.06 0.04" pos="0 0 0.04" material="steel"/>
+      <geom class="collision" type="cylinder" size="0.06 0.04" pos="0 0 0.04"/>
+          <body name="left_link1" pos="0 0 0.08">
+          <joint name="left_joint1" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="left_link2" pos="0 0 0.14">
+          <joint name="left_joint2" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="left_link3" pos="0 0 0.14">
+          <joint name="left_joint3" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="left_link4" pos="0 0 0.14">
+          <joint name="left_joint4" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="left_link5" pos="0 0 0.14">
+          <joint name="left_joint5" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="left_link6" pos="0 0 0.14">
+          <joint name="left_joint6" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="left_hand" pos="0 0 0.14">
+            <geom class="visual" type="box" size="0.03 0.05 0.015" material="steel"/>
+            <geom class="collision" type="box" size="0.03 0.05 0.015"/>
+            <body name="left_finger1" pos="0 0.03 0.03">
+              <joint name="left_finger_joint1" type="slide" axis="0 1 0" range="0 0.03"/>
+              <geom type="box" size="0.008 0.006 0.02" material="steel"/>
+            </body>
+            <body name="left_finger2" pos="0 -0.03 0.03">
+              <joint name="left_finger_joint2" type="slide" axis="0 -1 0" range="0 0.03"/>
+              <geom type="box" size="0.008 0.006 0.02" material="steel"/>
+            </body>
+          </body>
+      </body></body></body></body></body></body>
+    </body>
+    <body name="right" pos="1.4 0.7 0.74" euler="0 0 2.0943951">
+      <geom class="visual" type="cylinder" size="0.06 0.04" pos="0 0 0.04" material="steel"/>
+      <geom class="collision" type="cylinder" size="0.06 0.04" pos="0 0 0.04"/>
+          <body name="right_link1" pos="0 0 0.08">
+          <joint name="right_joint1" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="right_link2" pos="0 0 0.14">
+          <joint name="right_joint2" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="right_link3" pos="0 0 0.14">
+          <joint name="right_joint3" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="right_link4" pos="0 0 0.14">
+          <joint name="right_joint4" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="right_link5" pos="0 0 0.14">
+          <joint name="right_joint5" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="right_link6" pos="0 0 0.14">
+          <joint name="right_joint6" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="right_hand" pos="0 0 0.14">
+            <geom class="visual" type="box" size="0.03 0.05 0.015" material="steel"/>
+            <geom class="collision" type="box" size="0.03 0.05 0.015"/>
+            <body name="right_finger1" pos="0 0.03 0.03">
+              <joint name="right_finger_joint1" type="slide" axis="0 1 0" range="0 0.03"/>
+              <geom type="box" size="0.008 0.006 0.02" material="steel"/>
+            </body>
+            <body name="right_finger2" pos="0 -0.03 0.03">
+              <joint name="right_finger_joint2" type="slide" axis="0 -1 0" range="0 0.03"/>
+              <geom type="box" size="0.008 0.006 0.02" material="steel"/>
+            </body>
+          </body>
+      </body></body></body></body></body></body>
+    </body>
+    <body name="wall" pos="1.0 -0.4 1.2" euler="-1.5707963 0 0">
+      <geom class="visual" type="cylinder" size="0.06 0.04" pos="0 0 0.04" material="steel"/>
+      <geom class="collision" type="cylinder" size="0.06 0.04" pos="0 0 0.04"/>
+          <body name="wall_link1" pos="0 0 0.08">
+          <joint name="wall_joint1" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="wall_link2" pos="0 0 0.14">
+          <joint name="wall_joint2" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="wall_link3" pos="0 0 0.14">
+          <joint name="wall_joint3" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="wall_link4" pos="0 0 0.14">
+          <joint name="wall_joint4" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="wall_link5" pos="0 0 0.14">
+          <joint name="wall_joint5" type="hinge" axis="0 1 0" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="wall_link6" pos="0 0 0.14">
+          <joint name="wall_joint6" type="hinge" axis="0 0 1" range="-2.8 2.8"/>
+          <geom class="visual" type="capsule" fromto="0 0 0 0 0 0.12" size="0.03" material="steel"/>
+          <geom class="collision" type="capsule" fromto="0 0 0 0 0 0.12" size="0.035"/>
+          <body name="wall_hand" pos="0 0 0.14">
+            <geom class="visual" type="box" size="0.03 0.05 0.015" material="steel"/>
+            <geom class="collision" type="box" size="0.03 0.05 0.015"/>
+            <body name="wall_finger1" pos="0 0.03 0.03">
+              <joint name="wall_finger_joint1" type="slide" axis="0 1 0" range="0 0.03"/>
+              <geom type="box" size="0.008 0.006 0.02" material="steel"/>
+            </body>
+            <body name="wall_finger2" pos="0 -0.03 0.03">
+              <joint name="wall_finger_joint2" type="slide" axis="0 -1 0" range="0 0.03"/>
+              <geom type="box" size="0.008 0.006 0.02" material="steel"/>
+            </body>
+          </body>
+      </body></body></body></body></body></body>
+    </body>
+  </worldbody>
+</mujoco>

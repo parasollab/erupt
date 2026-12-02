@@ -8,6 +8,7 @@ Packages/com.erupt.plugin.moveit         MoveIt 2 planning + planning-scene sync
 Packages/com.erupt.plugin.mtc            MoveIt Task Constructor solutions + pick/place task recording (Planning family; depends on moveit)
 Packages/com.erupt.plugin.demonstration  demonstration recording/replay/publish, hand + gripper mirroring (Demonstration family)
 Packages/com.erupt.plugin.ar             optional AR module (Meta Quest): AprilTag tracking, robots placed at markers, room anchors
+Packages/com.erupt.plugin.sim-import     optional editor tool: a scene from an Isaac Sim (USD) or MuJoCo environment (depends on moveit)
 Packages/com.erupt.robot.<maker>         robots, one package per maker (franka, universal-robots, kinova, ufactory, kuka): assets only
 Assets/Erupt.App                         the reference app (KitchenFR3): scene-specific scripts only
 ROS-TCP-Connector, URDF-Importer         parasollab forks, git packages pinned in Packages/manifest.json
@@ -30,6 +31,7 @@ Erupt.Plugins.MoveIt    →  Erupt.Plugins, Erupt.Plugins.MoveIt.Messages
 Erupt.Plugins.Mtc       →  Erupt.Plugins.MoveIt, Erupt.Plugins.Mtc.Messages
 Erupt.Plugins.Demonstration  →  Erupt.Plugins, Erupt.Plugins.Demonstration.Messages, XR Hands
 Erupt.Plugins.Ar        →  Erupt.Plugins and core; AprilTag, Meta MR Utility Kit (the only assembly that may); nothing references it
+Erupt.Plugins.SimImport.Editor  →  Erupt.Plugins.MoveIt, Erupt.Environment, Erupt.Robot (editor only: nothing of it is in a build; nothing references it)
 Erupt.App               →  everything (the reference app may see plugins)
 Erupt.Core.Editor       →  core (plugin generator, templates, Robot Setup); the URDF Importer when it is installed
 Erupt.Setup.Editor      →  nothing (the offer to add missing packages, Project Setup, Collada materials for the render pipeline)

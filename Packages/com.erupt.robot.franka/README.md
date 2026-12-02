@@ -1,10 +1,11 @@
 # ERUPT Robots: Franka
 
-Franka Research 3 with the Franka hand for ERUPT. Assets only: no scripts.
+Franka Research 3 and Franka Emika Panda, each with the Franka hand, for ERUPT. Assets only: no scripts.
 
 | Prefab | Robot | ROS side | Joints |
 |---|---|---|---|
 | `Robots/FR3.prefab` | Franka Research 3 with the Franka hand | `ROBOT=fr3` | 7 revolute joints; two prismatic fingers, the second following the first |
+| `Robots/Panda.prefab` | Franka Emika Panda with the Franka hand | `ROBOT=panda` | 7 revolute joints; two prismatic fingers, the second following the first |
 
 The ROS side is the ERUPT ROS workspace (`erupt_ws`): `ROBOT=fr3 docker compose -f docker/compose.yaml up erupt`
 starts that robot simulated, with MoveIt and pick-and-place, behind one ROS-TCP endpoint.
@@ -39,7 +40,13 @@ In `Robots/`:
 - `franka_description/`: the meshes the URDF names, with the Unity assets the URDF Importer made from them
 - `Materials/`: materials the URDF Importer made for colours the URDF defines
 
-The end-effector handle sits on `fr3_hand_tcp`, the point between the fingertips (the tip of the SRDF arm group), not on `fr3_link8`, which the ROS-names file gives as the frame grasps are defined in.
+The Panda has the same set of files under the names `Panda` and `panda`, with its meshes in
+`moveit_resources_panda_description/`. It is the FR3's predecessor: the same kinematics with other
+joint limits, and joint and link names that start with `panda_`, which is what simulators and
+benchmarks built around the Panda use.
+
+The FR3's end-effector handle sits on `fr3_hand_tcp`, the point between the fingertips (the tip of the SRDF arm group), not on `fr3_link8`, which the ROS-names file gives as the frame grasps are defined in. The Panda's
+description has no such link; its handle sits on `panda_link8`, the flange.
 
 ## How it was made
 

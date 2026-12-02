@@ -1,11 +1,12 @@
 # Robots
 
-ERUPT ships six arms. Each is a prefab you drag into a scene, with a matching simulated robot
+ERUPT ships seven arms. Each is a prefab you drag into a scene, with a matching simulated robot
 on the ROS side.
 
 | Robot | Gripper | Prefab | Start the ROS side with |
 | --- | --- | --- | --- |
 | Franka Research 3 | Franka hand | `Packages/com.erupt.robot.franka/Robots/FR3` | `ROBOT=fr3` |
+| Franka Emika Panda | Franka hand | `Packages/com.erupt.robot.franka/Robots/Panda` | `ROBOT=panda` |
 | Universal Robots UR5e | Robotiq 2F-85 | `Packages/com.erupt.robot.universal-robots/Robots/UR5e` | `ROBOT=ur5e` |
 | Universal Robots UR10e | Robotiq 2F-85 | `Packages/com.erupt.robot.universal-robots/Robots/UR10e` | `ROBOT=ur10e` |
 | Kinova Gen3 (7 joints) | Robotiq 2F-85 | `Packages/com.erupt.robot.kinova/Robots/Gen3` | `ROBOT=kinova_gen3` |

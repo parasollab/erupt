@@ -2,7 +2,7 @@
   "name": "com.erupt.robot.franka",
   "version": "1.0.0-preview.1",
   "displayName": "ERUPT Robots: Franka",
-  "description": "Franka Research 3 with the Franka hand, ready to drop into an ERUPT scene: wired robot prefab, robot profile and ghost prefab, made with ERUPT's Robot Setup from the description the ERUPT ROS workspace uses. The prefabs use the URDF Importer's components (com.unity.robotics.urdf-importer, installed from the parasollab fork; see the README of com.erupt.core).",
+  "description": "Franka Research 3 and Franka Emika Panda, each with the Franka hand, ready to drop into an ERUPT scene: wired robot prefab, robot profile and ghost prefab, made with ERUPT's Robot Setup from the description the ERUPT ROS workspace uses. The prefabs use the URDF Importer's components (com.unity.robotics.urdf-importer, installed from the parasollab fork; see the README of com.erupt.core).",
   "unity": "6000.3",
   "license": "BSD-3-Clause",
   "dependencies": {

@@ -48,6 +48,9 @@ namespace Erupt.Plugins.MoveIt
         public bool autoDetectMeshType = false;
         [Tooltip("Copy a mesh that is not Read/Write enabled so it can still be published.")]
         public bool createReadableMeshCopy = false;
+        [Tooltip("Mesh to publish in place of the MeshFilter's: a simplified collision shape for an object " +
+                 "whose visible mesh is detailed. Empty = publish the MeshFilter's mesh.")]
+        public Mesh collisionMesh;
         [Tooltip("Compound object: every Unity primitive (cube, sphere, cylinder) on this object and " +
                  "under these transforms is published as one primitive of this collision object, posed " +
                  "relative to this transform. Lets a single planning-scene object carry a table and " +
@@ -402,13 +405,18 @@ namespace Erupt.Plugins.MoveIt
             return new MeshMsg { vertices = rosVertices, triangles = rosTriangles };
         }
 
-        // The mesh to publish: the shared mesh when readable, else a readable copy when allowed.
+        // The mesh to publish: collisionMesh when set, else the MeshFilter's; as it is when readable,
+        // else a readable copy when allowed.
         Mesh GetReadableMesh()
         {
-            MeshFilter meshFilter = GetComponent<MeshFilter>();
-            if (meshFilter == null || meshFilter.sharedMesh == null) return null;
+            Mesh original = collisionMesh;
+            if (original == null)
+            {
+                MeshFilter meshFilter = GetComponent<MeshFilter>();
+                if (meshFilter == null || meshFilter.sharedMesh == null) return null;
+                original = meshFilter.sharedMesh;
+            }
 
-            Mesh original = meshFilter.sharedMesh;
             if (original.isReadable) return original;
             if (!createReadableMeshCopy) return null;
             if (readableMeshCopy == null) readableMeshCopy = CreateReadableMeshCopy(original);
