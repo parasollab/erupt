@@ -10,3 +10,5 @@
   href: ../../Packages/com.erupt.core/Documentation~/design-guidelines.md
 - name: MTC plugin ROS interface
   href: ../../Packages/com.erupt.plugin.mtc/Documentation~/ros-interface.md
+- name: Simulation import
+  href: ../../Packages/com.erupt.plugin.sim-import/Documentation~/sim-import.md

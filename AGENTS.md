@@ -73,6 +73,13 @@ grep checks you can run locally without Unity. The main ones:
   tracked: put that file back (`git checkout -- "Assets/XR/Settings/OpenXR Package Settings.asset"`)
   instead of committing the change.
 - Test plugins with three robots (`FakeRobots.Three`), not one or two.
+- The simulation import (`com.erupt.plugin.sim-import`) has a Python half with tests of its own:
+  `python3 -m pytest` in `Packages/com.erupt.plugin.sim-import/Python~`, with `numpy scipy
+  usd-core mujoco pillow pytest` installed. Its Unity tests read bundles that the Python half
+  wrote (`Tests/Fixtures~`): after a change to the converter or to the bundle format, run
+  `Python~/scripts/regenerate_test_fixtures.py` and commit the result, or a Python test fails.
+  Neither half runs Isaac Sim: say so when a change touches `isaaclab_frontend.py`, so that
+  someone exports a scene from a running Isaac Lab task.
 - A fake bus cannot show that the ROS side agrees. When a change touches what goes over the
   wire, say that the live tests need running: `Tools/live-tests.sh single` against a running
   `erupt_ws` stack ([how](Assets/Erupt.App/Tests/Live/README.md)).

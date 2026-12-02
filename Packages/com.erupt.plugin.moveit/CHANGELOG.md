@@ -5,6 +5,16 @@ All notable changes to `com.erupt.plugin.moveit` are documented here. The format
 
 ## [Unreleased]
 
+### Added (a collision mesh that is not the drawn mesh)
+
+- `CollisionObjectPublisher.collisionMesh`: a mesh to publish in place of the mesh filter's.
+  An object with a detailed visible mesh can send a simplified shape to the planning scene and
+  still be drawn, selected and highlighted as one object. Empty, as before, publishes the mesh
+  filter's mesh. The simulation import (`com.erupt.plugin.sim-import`) uses it to send the
+  simulator's own collision shapes.
+- Tests for compound objects (`compoundRoots`: several primitives under one id), which no
+  scene used until the simulation import.
+
 ### Added (a robot sent to a named pose)
 
 - `MoveItPlugin.MoveToPose(robot, poseName, status)`: plans from where the ROS robot is to a

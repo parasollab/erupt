@@ -13,6 +13,7 @@ ERUPT's packages to a project of your own. This page is about the second way.
 | Demonstration plugin | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.plugin.demonstration` |
 | Robots | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.robot.franka`, `.universal-robots`, `.kinova`, `.ufactory`, `.kuka` |
 | AR module (optional, Meta Quest) | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.plugin.ar` |
+| Simulation import (optional, editor only; needs MoveIt) | `https://github.com/parasollab/erupt.git?path=/Packages/com.erupt.plugin.sim-import` |
 
 Add a tag or a commit to pin a version: `...?path=/Packages/com.erupt.core#v1.0.0`. Use the same
 one for every ERUPT package.

@@ -17,7 +17,7 @@ set -euo pipefail
 
 OUT="$(mkdir -p "${1:?usage: generate.sh <output folder> [robot ...]}" && cd "$1" && pwd)"
 shift
-ROBOTS="${*:-fr3 ur5e ur10e kinova_gen3 xarm7 iiwa14}"
+ROBOTS="${*:-fr3 panda ur5e ur10e kinova_gen3 xarm7 iiwa14}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 IMAGE="${ERUPT_ROS_IMAGE:-erupt-ros:jazzy}"
 

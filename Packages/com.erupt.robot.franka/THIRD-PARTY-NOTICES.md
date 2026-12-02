@@ -7,13 +7,14 @@ ERUPT adds.
 | Description package | Upstream | Version used | Licence | Licence text |
 |---|---|---|---|---|
 | `franka_description` | https://github.com/frankarobotics/franka_description | commit `7aeeddc449edf8d62b594f9e36a81da53e7796f9` (2.9.0) | Apache-2.0 | `Licenses/franka_description/LICENSE.txt`, `Licenses/franka_description/NOTICE.txt` |
+| `moveit_resources_panda_description` | https://github.com/moveit/moveit_resources (`panda_description`) | ROS Jazzy binary 3.1.0 | Apache-2.0: the package's README states that its URDF and meshes were copied from Franka's `franka_ros` and are under that licence (the package manifest itself says BSD) | `Licenses/moveit_resources_panda_description/LICENSE.txt` |
 
 ## What these licences cover here
 
-- The mesh files under `franka_description/` in `Robots/`, unchanged, and the Unity assets the URDF
+- The mesh files under `franka_description/` and `moveit_resources_panda_description/` in `Robots/`, unchanged, and the Unity assets the URDF
   Importer derived from them (the `.prefab` and `.asset` files next to the STL meshes).
-- `Robots/fr3.urdf`: generated from the makers' xacro files by expanding them for the
-  configuration the ERUPT ROS workspace uses.
+- `Robots/fr3.urdf` and `Robots/panda.urdf`: generated from the makers' xacro files by expanding
+  them for the configuration the ERUPT ROS workspace uses.
 
 ## Changes made to the upstream files
 

@@ -42,6 +42,7 @@ closed.
 | Output | Robot | ROS-side definition |
 |---|---|---|
 | `fr3` | Franka Research 3 with the Franka hand | `config/robots/fr3.yaml` |
+| `panda` | Franka Emika Panda with the Franka hand | `config/robots/panda.yaml` |
 | `ur5e`, `ur10e` | Universal Robots UR5e / UR10e with a Robotiq 2F-85 | `config/robots/ur5e.yaml`, `ur10e.yaml` |
 | `kinova_gen3` | Kinova Gen3 (7 joints) with a Robotiq 2F-85 | `config/robots/kinova_gen3.yaml` |
 | `xarm7` | UFactory xArm7 with the xArm gripper | `config/robots/xarm7.yaml` |
@@ -58,6 +59,7 @@ package, which keep that package's licence.
 | Description package | Upstream | Version used | Licence |
 |---|---|---|---|
 | `franka_description` | https://github.com/frankarobotics/franka_description | commit `7aeeddc449edf8d62b594f9e36a81da53e7796f9` (2.9.0) | Apache-2.0 (`LICENSE`, `NOTICE`) |
+| `moveit_resources_panda_description` | https://github.com/moveit/moveit_resources (`panda_description`) | ROS Jazzy binary 3.1.0 | Apache-2.0. The package manifest says BSD for the package; its README states that the URDF and the meshes were copied from Franka's `franka_ros` and are under Apache-2.0, and the licence text beside them (`panda_description/LICENSE`) is that one. |
 | `ur_description` | https://github.com/UniversalRobots/Universal_Robots_ROS2_Description | ROS Jazzy binary 3.6.1 | BSD-3-Clause. Only the UR5e and UR10e meshes are used; the newer UR models and the Smart Panel carry a different, more restrictive licence and are not included. |
 | `robotiq_description` | https://github.com/robotiq/robotiq-ros (`grippers/robotiq_description`) | commit `49167c4f44a1da2b564715fba3e729c8ce958b63` | BSD-3-Clause (`LICENSE` Robotiq, `LICENSE.grippers` PickNik Robotics) |
 | `kortex_description` | https://github.com/Kinovarobotics/ros2_kortex | ROS Jazzy binary 0.2.6 | BSD-3-Clause |

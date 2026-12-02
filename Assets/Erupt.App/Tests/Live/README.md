@@ -50,7 +50,7 @@ ARMS="left=fr3 right=ur5e third=xarm7" docker compose -f docker/compose.yaml --p
 ERUPT_LIVE_ARMS="left=fr3 right=ur5e third=xarm7" Tools/live-tests.sh arms
 ```
 
-Robot names: `fr3`, `ur5e`, `ur10e`, `kinova_gen3`, `xarm7`, `iiwa14`.
+Robot names: `fr3`, `panda`, `ur5e`, `ur10e`, `kinova_gen3`, `xarm7`, `iiwa14`.
 
 The script runs the editor under its own platform's Standalone build target (`StandaloneOSX`,
 `StandaloneLinux64`, `StandaloneWindows64`), which is what a fresh clone opens under. The
@@ -92,7 +92,7 @@ the latter for every arm in its own namespace plus what only several arms can ge
 | T09 | a post in the way: a plan that clears it, or a refusal; a goal inside an obstacle: a refusal the user is told |
 | T10 | the gripper verb closes and opens the ROS gripper (arms: only the one it was pressed on) |
 | T11 | pick and place of a cube in the air: record, stage tree and solutions, preview, execute; attach and detach are mirrored and the object ends at the demonstrated pose on both sides. Arms: while another arm plans and executes; also on the arm that is turned around |
-| T11c | the everyday case: the same cube standing on a surface (a published obstacle of the scene under the two spots; a slab is added where there is none) is picked up and put down on it somewhere else. Whether the hand can reach an object that rests on something is the ROS side's grasp: where the fingertips would reach into the surface (the Robotiq 2F-85 on the UR5e, UR10e, Gen3 and iiwa 14) the pick-and-place server takes the object further back along the approach ("The hand takes … 16 mm further back than configured" in its log). It passes with all six shipped robots |
+| T11c | the everyday case: the same cube standing on a surface (a published obstacle of the scene under the two spots; a slab is added where there is none) is picked up and put down on it somewhere else. Whether the hand can reach an object that rests on something is the ROS side's grasp: where the fingertips would reach into the surface (the Robotiq 2F-85 on the UR5e, UR10e, Gen3 and iiwa 14) the pick-and-place server takes the object further back along the approach ("The hand takes … 16 mm further back than configured" in its log). It passes with all seven shipped robots |
 | T12 | a demonstration is recorded, replayed and published; what goes on the wire is well formed |
 | T13 | reloading the scene keeps one connection and resets the planning scene |
 | T13b (single) | the reference scene's guide follows the planning of a motion, step by step, to **Done** when MoveIt's plan arrives. The plan is then executed and **Restart demo** pressed: the ROS robot is back at its profile's initial pose (planned from where it was, not from where the Unity robot had been dragged to), the scene is loaded again on the same connection, the obstacle added meanwhile has left the planning scene, no start, goal or plan is left, and the guide is at its first step again |

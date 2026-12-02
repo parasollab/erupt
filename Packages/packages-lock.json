@@ -45,6 +45,15 @@
         "com.erupt.plugin.moveit": "1.0.0-preview.1"
       }
     },
+    "com.erupt.plugin.sim-import": {
+      "version": "file:com.erupt.plugin.sim-import",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.erupt.core": "1.0.0-preview.1",
+        "com.erupt.plugin.moveit": "1.0.0-preview.1"
+      }
+    },
     "com.erupt.robot.franka": {
       "version": "file:com.erupt.robot.franka",
       "depth": 0,

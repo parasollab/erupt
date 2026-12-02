@@ -43,6 +43,7 @@ ROBOT=fr3 NAMESPACE=left docker compose -f docker/compose.yaml up
 | `ROBOT` | Arm | Gripper |
 | --- | --- | --- |
 | `fr3` (default) | Franka Research 3 | Franka hand |
+| `panda` | Franka Emika Panda | Franka hand |
 | `ur5e`, `ur10e` | Universal Robots UR5e, UR10e | Robotiq 2F-85 |
 | `kinova_gen3` | Kinova Gen3, 7 joints | Robotiq 2F-85 |
 | `xarm7` | UFactory xArm7 | xArm gripper |

@@ -162,6 +162,28 @@ namespace Erupt.App.Live.Tests
             LiveRos.FrameInModel(scene, robot.PlanningFrameId, out Vector3 frameInModel, out Quaternion frameInModelRotation);
             LiveRos.Invert(frameInModel, frameInModelRotation, out Vector3 rosRoot, out Quaternion rosRootRotation);
 
+            // A robot whose description ties it to the world with a floating joint (the Panda of
+            // moveit_resources): MoveIt's own frame is then the planning frame itself, not a link,
+            // and where the robot stands in it is that joint's value in the robot state.
+            if (modelFrame == robot.PlanningFrameId && !robot.Model.TryFindLinkTransform(modelFrame, out _))
+            {
+                var floating = scene.robot_state?.multi_dof_joint_state;
+                Assert.IsTrue(floating?.transforms != null && floating.transforms.Length == 1,
+                    $"'{robot.Id}': MoveIt plans in '{modelFrame}', which is not a link of the robot, and reports no single joint that ties the robot to it.");
+                Assert.IsTrue(robot.Model.TryFindLinkTransform(robot.Profile.baseLink, out Transform baseLink),
+                    $"'{robot.Id}': the Unity robot has no base link '{robot.Profile.baseLink}'.");
+                LiveRos.ExpectedRosPose(robot.PlanningFrame, baseLink.position, AttachedObjectPlacement.WorldConventionRotation(baseLink),
+                    out Vector3 unityBase, out Quaternion unityBaseRotation);
+                Vector3 rosBase = LiveRos.Vec(floating.transforms[0].translation);
+                Quaternion rosBaseRotation = LiveRos.Quat(floating.transforms[0].rotation);
+                Assert.Less((unityBase - rosBase).magnitude, 1e-3f,
+                    $"'{robot.Id}': Unity has '{robot.Profile.baseLink}' at {unityBase:F4} in '{modelFrame}', ROS at {rosBase:F4}.");
+                Assert.Less(Quaternion.Angle(unityBaseRotation, rosBaseRotation), 0.05f,
+                    $"'{robot.Id}': Unity and ROS disagree on how '{robot.Profile.baseLink}' is turned in '{modelFrame}'.");
+                Debug.Log($"[live] '{robot.Id}': '{robot.Profile.baseLink}' at {rosBase:F4} in '{modelFrame}' on both sides (floating joint '{floating.joint_names[0]}').");
+                yield break;
+            }
+
             // Unity: the same link of the robot in the scene, in its planning frame.
             Assert.IsTrue(robot.Model.TryFindLinkTransform(modelFrame, out Transform rootLink),
                 $"'{robot.Id}': MoveIt's robot model starts at '{modelFrame}', which the Unity robot does not have.");
@@ -265,10 +287,14 @@ namespace Erupt.App.Live.Tests
         private static string GeometryProblem(RobotInstance robot, PlanningSceneMsg scene, CollisionObjectMsg co, GameObject unityObject)
         {
             var filter = unityObject.GetComponent<MeshFilter>();
+            var publisher = unityObject.GetComponent<CollisionObjectPublisher>();
             int primitives = co.primitives?.Length ?? 0, meshes = co.meshes?.Length ?? 0;
             if (primitives + meshes == 0) return "it has no geometry";
-            if (filter == null || filter.sharedMesh == null) return null;   // a compound: only its presence and pose are checked
-            Mesh mesh = filter.sharedMesh;
+            // What the object publishes: its collision mesh when it has one of its own (an imported
+            // environment draws one mesh and collides with another), else the mesh it draws.
+            Mesh mesh = publisher != null && publisher.collisionMesh != null ? publisher.collisionMesh
+                : filter != null ? filter.sharedMesh : null;
+            if (mesh == null) return null;   // a compound: only its presence and pose are checked
             Vector3 size = Vector3.Scale(mesh.bounds.size, unityObject.transform.lossyScale);
 
             if (primitives == 1 && meshes == 0)

@@ -67,10 +67,12 @@ Runtime/MoveItPlanningClient.cs         transport (plain C#): joint-state mirror
 Runtime/PlannerSettingsTab.cs           tier 3 tab (7 interactive elements), for the active robot
 Runtime/PlanningSceneFanout.cs          one environment ↔ every robot's planning scene (ledger, owners, frames)
 Runtime/MoveItPlanningSceneSync.cs      EnvironmentRegistry → a CollisionObjectPublisher per object
-Runtime/CollisionObjectPublisher.cs     detects that an object appeared / moved / was resized / was destroyed
+Runtime/CollisionObjectPublisher.cs     detects that an object appeared / moved / was resized / was destroyed;
+                                        sends its primitive, the primitives under compoundRoots as one object, or a
+                                        mesh (collisionMesh when set, else the mesh filter's)
 Runtime/CollisionObjectsListenerSimple.cs   the Unity side of the mirror: one object per id
 Runtime/AttachedCollisionObjectListener.cs  attach / detach mirroring, one per robot
 Runtime/Messages/                       moveit_msgs (Erupt.Plugins.MoveIt.Messages)
-Tests/                                  MoveItPlanningClientTests, CollisionObjectFlowTests, PlanningSceneFanoutTests, MultiRobotMoveItTests, MoveItFirstRunTests, ObstacleCommandTests, PlannerSettingsTabTests
+Tests/                                  MoveItPlanningClientTests, CollisionObjectFlowTests, CompoundCollisionObjectTests, PlanningSceneFanoutTests, MultiRobotMoveItTests, MoveItFirstRunTests, ObstacleCommandTests, PlannerSettingsTabTests
 Prefabs/MoveItPlugin.prefab
 ```

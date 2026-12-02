@@ -1,0 +1,936 @@
+{
+ "format": "erupt-environment",
+ "version": 1,
+ "name": "room",
+ "source": {
+  "kind": "usd",
+  "file": "room.usda",
+  "generator": "erupt_sim_import 1.0.0"
+ },
+ "frame": "right-handed, Z up, metres",
+ "meshFile": "meshes.bin",
+ "meshByteLength": 47424,
+ "materials": [
+  {
+   "name": "Wood",
+   "color": [
+    0.5,
+    0.3,
+    0.1,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.7,
+   "baseColorTexture": "",
+   "ormTexture": "",
+   "transparent": false
+  },
+  {
+   "name": "Glass",
+   "color": [
+    0.6,
+    0.8,
+    1.0,
+    0.3
+   ],
+   "metallic": 0.0,
+   "roughness": 0.7,
+   "baseColorTexture": "",
+   "ormTexture": "",
+   "transparent": true
+  },
+  {
+   "name": "Pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 1.0,
+   "roughness": 1.0,
+   "baseColorTexture": "textures/checker.png",
+   "ormTexture": "textures/checker.png",
+   "transparent": false
+  },
+  {
+   "name": "Textured",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.7,
+   "baseColorTexture": "textures/checker.png",
+   "ormTexture": "",
+   "transparent": false
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Cabinet_visual",
+   "vertexCount": 48,
+   "positionOffset": 0,
+   "normalOffset": 576,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 1152,
+     "indexCount": 72,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Can_1_visual",
+   "vertexCount": 98,
+   "positionOffset": 1440,
+   "normalOffset": 2616,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 3792,
+     "indexCount": 288,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Can_1_hull",
+   "vertexCount": 24,
+   "positionOffset": 4944,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 5232,
+     "indexCount": 132,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Can_2_visual",
+   "vertexCount": 98,
+   "positionOffset": 5760,
+   "normalOffset": 6936,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 8112,
+     "indexCount": 288,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Can_2_hull",
+   "vertexCount": 24,
+   "positionOffset": 9264,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 9552,
+     "indexCount": 132,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Conveyor_visual",
+   "vertexCount": 24,
+   "positionOffset": 10080,
+   "normalOffset": 10368,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 10656,
+     "indexCount": 36,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Kettle_visual",
+   "vertexCount": 624,
+   "positionOffset": 10800,
+   "normalOffset": 18288,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 25776,
+     "indexCount": 3168,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Kettle_hull",
+   "vertexCount": 52,
+   "positionOffset": 38448,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 39072,
+     "indexCount": 300,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Mug_visual",
+   "vertexCount": 8,
+   "positionOffset": 40272,
+   "normalOffset": 40368,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 40464,
+     "indexCount": 36,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "Mug_collision",
+   "vertexCount": 8,
+   "positionOffset": 40608,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 40704,
+     "indexCount": 36,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Mug_hull",
+   "vertexCount": 8,
+   "positionOffset": 40848,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 40944,
+     "indexCount": 36,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Counter_visual",
+   "vertexCount": 24,
+   "positionOffset": 41088,
+   "normalOffset": 41376,
+   "uvOffset": 41664,
+   "submeshes": [
+    {
+     "indexOffset": 41856,
+     "indexCount": 24,
+     "material": 3
+    },
+    {
+     "indexOffset": 41952,
+     "indexCount": 12,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Counter_collision",
+   "vertexCount": 16,
+   "positionOffset": 42000,
+   "normalOffset": -1,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 42192,
+     "indexCount": 72,
+     "material": -1
+    }
+   ]
+  },
+  {
+   "name": "Floor_visual",
+   "vertexCount": 24,
+   "positionOffset": 42480,
+   "normalOffset": 42768,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 43056,
+     "indexCount": 36,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "Table_visual",
+   "vertexCount": 122,
+   "positionOffset": 43200,
+   "normalOffset": 44664,
+   "uvOffset": -1,
+   "submeshes": [
+    {
+     "indexOffset": 46128,
+     "indexCount": 324,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "bodies": [
+  {
+   "id": "Cabinet",
+   "name": "Cabinet",
+   "sourcePath": "/World/Cabinet",
+   "role": "static",
+   "position": [
+    2.5,
+    1.0,
+    0.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 0,
+   "collisionMesh": -1,
+   "hullMesh": -1,
+   "primitives": [
+    {
+     "shape": "box",
+     "size": [
+      0.6,
+      0.8,
+      0.4
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.5,
+      0.2,
+      0.5
+     ],
+     "position": [
+      0.0,
+      -0.45,
+      0.0
+     ],
+     "rotation": [
+      0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "Can_1",
+   "name": "Can_1",
+   "sourcePath": "/World/Can_1",
+   "role": "movable",
+   "position": [
+    0.8,
+    0.3,
+    0.79
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 1,
+   "collisionMesh": -1,
+   "hullMesh": 2,
+   "primitives": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.1
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "Can_2",
+   "name": "Can_2",
+   "sourcePath": "/World/Can_2",
+   "role": "movable",
+   "position": [
+    1.2,
+    0.3,
+    0.79
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 3,
+   "collisionMesh": -1,
+   "hullMesh": 4,
+   "primitives": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.1
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "Conveyor",
+   "name": "Conveyor",
+   "sourcePath": "/World/Conveyor",
+   "role": "static",
+   "position": [
+    0.0,
+    -2.0,
+    0.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 5,
+   "collisionMesh": -1,
+   "hullMesh": -1,
+   "primitives": [
+    {
+     "shape": "box",
+     "size": [
+      2.0,
+      0.1,
+      0.4
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "Kettle",
+   "name": "Kettle",
+   "sourcePath": "/World/Kettle",
+   "role": "movable",
+   "position": [
+    0.6,
+    0.5,
+    0.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 6,
+   "collisionMesh": -1,
+   "hullMesh": 7,
+   "primitives": [
+    {
+     "shape": "sphere",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.12
+     ],
+     "rotation": [
+      0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.12,
+      0.12,
+      0.12
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "Mug",
+   "name": "Mug",
+   "sourcePath": "/World/Mug",
+   "role": "movable",
+   "position": [
+    1.0,
+    0.5,
+    0.78
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.258819,
+    0.9659258
+   ],
+   "visualMesh": 8,
+   "collisionMesh": 9,
+   "hullMesh": 10,
+   "primitives": [],
+   "robot": ""
+  },
+  {
+   "id": "Counter",
+   "name": "Counter",
+   "sourcePath": "/World/Room/CounterGroup/Counter",
+   "role": "static",
+   "position": [
+    -1.5,
+    -1.0,
+    0.45
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 11,
+   "collisionMesh": 12,
+   "hullMesh": -1,
+   "primitives": [],
+   "robot": ""
+  },
+  {
+   "id": "Floor",
+   "name": "Floor",
+   "sourcePath": "/World/Room/Floor",
+   "role": "ground",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "visualMesh": 13,
+   "collisionMesh": -1,
+   "hullMesh": -1,
+   "primitives": [
+    {
+     "shape": "box",
+     "size": [
+      5.0,
+      0.1,
+      5.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -0.05
+     ],
+     "rotation": [
+      0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    }
+   ],
+   "robot": ""
+  },
+  {
+   "id": "Table",
+   "name": "Table",
+   "sourcePath": "/World/Room/Table",
+   "role": "static",
+   "position": [
+    1.0,
+    0.5,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.7071068,
+    0.7071068
+   ],
+   "visualMesh": 14,
+   "collisionMesh": -1,
+   "hullMesh": -1,
+   "primitives": [
+    {
+     "shape": "box",
+     "size": [
+      1.2,
+      0.04,
+      0.8
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.72
+     ],
+     "rotation": [
+      0.7071068,
+      0.0,
+      0.0,
+      0.7071068
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.7
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.35
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "robot": ""
+  }
+ ],
+ "robots": [
+  {
+   "name": "Robot",
+   "sourcePath": "/World/Robot",
+   "links": [
+    {
+     "name": "base",
+     "sourcePath": "/World/Robot/base",
+     "position": [
+      -0.5,
+      -0.2,
+      0.74
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "finger_left",
+     "sourcePath": "/World/Robot/finger_left",
+     "position": [
+      -0.5,
+      -0.2,
+      1.58
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "finger_right",
+     "sourcePath": "/World/Robot/finger_right",
+     "position": [
+      -0.5,
+      -0.2,
+      1.58
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "hand",
+     "sourcePath": "/World/Robot/hand",
+     "position": [
+      -0.5,
+      -0.2,
+      1.58
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "link1",
+     "sourcePath": "/World/Robot/link1",
+     "position": [
+      -0.5,
+      -0.2,
+      0.86
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "link2",
+     "sourcePath": "/World/Robot/link2",
+     "position": [
+      -0.5,
+      -0.2,
+      0.98
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "link3",
+     "sourcePath": "/World/Robot/link3",
+     "position": [
+      -0.5,
+      -0.2,
+      1.1
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "link4",
+     "sourcePath": "/World/Robot/link4",
+     "position": [
+      -0.5,
+      -0.2,
+      1.22
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "link5",
+     "sourcePath": "/World/Robot/link5",
+     "position": [
+      -0.5,
+      -0.2,
+      1.34
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    },
+    {
+     "name": "link6",
+     "sourcePath": "/World/Robot/link6",
+     "position": [
+      -0.5,
+      -0.2,
+      1.46
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.7071068,
+      0.7071068
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "name": "joint1",
+     "type": "revolute",
+     "parent": "base",
+     "child": "link1",
+     "position": 0.174533,
+     "hasPosition": true
+    },
+    {
+     "name": "joint2",
+     "type": "revolute",
+     "parent": "link1",
+     "child": "link2",
+     "position": 0.349066,
+     "hasPosition": true
+    },
+    {
+     "name": "joint3",
+     "type": "revolute",
+     "parent": "link2",
+     "child": "link3",
+     "position": 0.523599,
+     "hasPosition": true
+    },
+    {
+     "name": "joint4",
+     "type": "revolute",
+     "parent": "link3",
+     "child": "link4",
+     "position": 0.698132,
+     "hasPosition": true
+    },
+    {
+     "name": "joint5",
+     "type": "revolute",
+     "parent": "link4",
+     "child": "link5",
+     "position": 0.872665,
+     "hasPosition": true
+    },
+    {
+     "name": "joint6",
+     "type": "revolute",
+     "parent": "link5",
+     "child": "link6",
+     "position": 1.047198,
+     "hasPosition": true
+    },
+    {
+     "name": "hand_joint",
+     "type": "fixed",
+     "parent": "link6",
+     "child": "hand",
+     "position": 0.0,
+     "hasPosition": false
+    },
+    {
+     "name": "finger_left_joint",
+     "type": "prismatic",
+     "parent": "hand",
+     "child": "finger_left",
+     "position": 0.0,
+     "hasPosition": false
+    },
+    {
+     "name": "finger_right_joint",
+     "type": "prismatic",
+     "parent": "hand",
+     "child": "finger_right",
+     "position": 0.0,
+     "hasPosition": false
+    }
+   ],
+   "arms": [
+    {
+     "name": "arm",
+     "baseLink": "base",
+     "tipLink": "link6",
+     "joints": [
+      "joint1",
+      "joint2",
+      "joint3",
+      "joint4",
+      "joint5",
+      "joint6"
+     ]
+    }
+   ]
+  }
+ ],
+ "warnings": [
+  "/World/Cabinet: its joints are fixed at their pose in the file.",
+  "/World/Kettle: its joints are fixed at their pose in the file."
+ ]
+}

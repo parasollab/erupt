@@ -4,6 +4,9 @@
 # the architecture relies on (core never names a plugin, one joint write point, no absolute
 # per-robot ROS name), plus the lab-only package rule.
 #
+# `sim-import-python` needs no Unity licence either: the tests of the simulation import's
+# Python converter.
+#
 # `unity-tests` runs the EditMode + PlayMode suites in the macOS editor, on every
 # push and pull request, as soon as the repository has these secrets (Settings > Secrets and
 # variables > Actions); until then the job is skipped and the workflow still passes:
@@ -143,6 +146,21 @@ jobs:
           done
 
   # Whether the Unity licence secret exists (a job-level `if` cannot read secrets itself).
+  # The Python half of the simulation import (com.erupt.plugin.sim-import): the converter's own
+  # tests, and that the bundles committed for the Unity tests are what the converter writes.
+  sim-import-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the converter's modules
+        run: python -m pip install numpy scipy usd-core mujoco pillow pytest
+      - name: Converter tests
+        working-directory: Packages/com.erupt.plugin.sim-import/Python~
+        run: python -B -m pytest -q
+
   unity-licence:
     runs-on: ubuntu-latest
     outputs:
