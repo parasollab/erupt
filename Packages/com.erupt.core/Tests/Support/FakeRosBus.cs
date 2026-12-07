@@ -121,6 +121,9 @@ namespace Erupt.Ros.Tests
         public void SetServiceHandler(string serviceName, Func<Message, Message> handler) =>
             serviceHandlers[serviceName] = handler;
 
+        /// <summary>From now on requests to the service go unanswered, as when its node is not up.</summary>
+        public void RemoveServiceHandler(string serviceName) => serviceHandlers.Remove(serviceName);
+
         public FakeActionClient<TGoal, TResult, TFeedback>
             ActionClient<TGoal, TResult, TFeedback>(string actionName)
             where TGoal : Message where TResult : Message where TFeedback : Message =>

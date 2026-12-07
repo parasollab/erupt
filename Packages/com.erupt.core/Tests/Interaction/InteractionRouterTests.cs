@@ -260,6 +260,147 @@ namespace Erupt.Interaction.Tests
             Assert.AreEqual(4, count, "A window of zero turns coalescing off.");
         }
 
+        // ---- refusals that last (a drag against a joint limit) ---------------------------------
+
+        private static InteractionRefusal Pinned(Transform link) =>
+            InteractionRefusal.Refuse(RefusalCode.JointLimit, "j1 is at its upper limit.", Vector3.zero, link).WhileItLasts();
+
+        [Test]
+        public void WhileItLasts_MarksTheRefusal_AndKeepsTheRest()
+        {
+            target = new GameObject("link");
+            InteractionRefusal plain = InteractionRefusal.Refuse(RefusalCode.JointLimit, "at its limit", Vector3.one, target.transform).From("left");
+            InteractionRefusal lasting = plain.WhileItLasts();
+
+            Assert.IsFalse(plain.Sustained, "A refusal answers one action unless its reporter says otherwise.");
+            Assert.IsTrue(lasting.Sustained);
+            Assert.IsTrue(lasting.From("right").Sustained, "Attributing it to a source keeps the mark.");
+            Assert.AreEqual(RefusalCode.JointLimit, lasting.Code);
+            Assert.AreEqual("at its limit", lasting.Reason);
+            Assert.AreEqual(Vector3.one, lasting.WorldPoint);
+            Assert.AreSame(target.transform, lasting.Subject);
+            Assert.AreEqual("left", lasting.SourceId);
+        }
+
+        // The arm brushes a joint limit on its way somewhere else: a frame or two, and gone.
+        [Test]
+        public void ALimitTheArmOnlyBrushes_IsNotRaised()
+        {
+            int count = 0, onBus = 0;
+            router.Refused += _ => count++;
+            InteractionSampleBus.Refusal += _ => onBus++;
+            target = new GameObject("link");
+
+            for (int report = 0; report < 5; report++)
+                Assert.IsFalse(router.ReportRefusal(Pinned(target.transform)));
+
+            Assert.AreEqual(0, count, "Nothing is shown, tinted or pulsed for a limit the arm passed through.");
+            Assert.AreEqual(0, onBus);
+        }
+
+        [Test]
+        public void TheSameRefusal_NotMarkedAsLasting_IsRaisedAtOnce()
+        {
+            int count = 0;
+            router.Refused += _ => count++;
+            target = new GameObject("link");
+
+            // A refusal that answers one action (a press, the end of a gesture) must not wait:
+            // it would never be repeated, and so never be said.
+            Assert.IsTrue(router.ReportRefusal(InteractionRefusal.Refuse(RefusalCode.OutOfReach, "The arm cannot reach that pose.", Vector3.zero, target.transform)));
+            Assert.AreEqual(1, count);
+        }
+
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator ALimitTheArmIsHeldAt_IsRaised_OnceItHasLasted()
+        {
+            int count = 0;
+            router.Refused += _ => count++;
+            router.SustainedRefusalSeconds = 0.2f;
+            router.RefusalCoalesceSeconds = 10f;
+            target = new GameObject("link");
+
+            // Pushing against the limit: the same refusal on every frame.
+            float first = Time.unscaledTime;
+            Assert.IsFalse(router.ReportRefusal(Pinned(target.transform)), "Not on the first frame.");
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (count == 0 && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+                router.ReportRefusal(Pinned(target.transform));
+            }
+
+            Assert.AreEqual(1, count, "Still pinned after the wait: now the user is told.");
+            Assert.GreaterOrEqual(Time.unscaledTime - first, 0.2f - 1e-4f, "Not before it had lasted.");
+
+            yield return null;
+            Assert.IsFalse(router.ReportRefusal(Pinned(target.transform)), "After that, repeats are coalesced as for any refusal.");
+            Assert.AreEqual(1, count);
+        }
+
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator ALimitTheArmComesBackTo_StartsItsWaitAgain()
+        {
+            int count = 0;
+            router.Refused += _ => count++;
+            router.SustainedRefusalSeconds = 0.4f;
+            target = new GameObject("link");
+
+            // At the limit for a moment, away from it for longer than a slow frame, back at it:
+            // by now more than the wait has passed since the first report, but the arm was not
+            // there all that time.
+            router.ReportRefusal(Pinned(target.transform));
+            yield return null;
+            router.ReportRefusal(Pinned(target.transform));
+            float left = Time.unscaledTime;
+            yield return new WaitUntil(() => Time.unscaledTime - left > 0.5f);
+
+            Assert.IsFalse(router.ReportRefusal(Pinned(target.transform)), "A second visit to the limit, not one long one.");
+            Assert.AreEqual(0, count);
+        }
+
+        [Test]
+        public void WithNoWait_ARefusalThatLasts_IsRaisedAtOnce()
+        {
+            int count = 0;
+            router.Refused += _ => count++;
+            router.SustainedRefusalSeconds = 0f;
+            target = new GameObject("link");
+
+            Assert.IsTrue(router.ReportRefusal(Pinned(target.transform)));
+            Assert.IsFalse(router.ReportRefusal(Pinned(target.transform)), "Coalesced like any other.");
+            Assert.AreEqual(1, count);
+        }
+
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator EachJoint_WaitsOnItsOwn()
+        {
+            var seen = new List<InteractionRefusal>();
+            router.Refused += seen.Add;
+            router.SustainedRefusalSeconds = 0.2f;
+            target = new GameObject("link");
+            var other = new GameObject("other link");
+            try
+            {
+                // One joint is pinned all along; the other joins only at the end.
+                float deadline = Time.realtimeSinceStartup + 10f;
+                while (seen.Count == 0 && Time.realtimeSinceStartup < deadline)
+                {
+                    router.ReportRefusal(Pinned(target.transform));
+                    yield return null;
+                }
+                Assert.AreEqual(1, seen.Count);
+                Assert.AreSame(target.transform, seen[0].Subject);
+
+                Assert.IsFalse(router.ReportRefusal(Pinned(other.transform)), "The second joint has only just reached its limit.");
+                Assert.AreEqual(1, seen.Count);
+            }
+            finally
+            {
+                Object.DestroyImmediate(other);
+            }
+        }
+
         [Test]
         public void AnySourceHas_ReportsCapabilityNotPlatform()
         {

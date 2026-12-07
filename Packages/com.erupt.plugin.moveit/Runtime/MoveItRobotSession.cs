@@ -11,7 +11,8 @@ namespace Erupt.Plugins.MoveIt
     /// <summary>
     /// What the MoveIt plugin keeps for one robot: the planning client on that robot's
     /// namespaced bus, the captured start and goal states, whether a preview is playing on its
-    /// trajectory player, its ghosts, and its planning-scene endpoint. Created when the robot
+    /// trajectory player, its ghosts, its planning-scene endpoint, and the monitor that shows
+    /// which of its links MoveIt finds in collision. Created when the robot
     /// joins the registry and disposed when it leaves.
     /// </summary>
     public sealed class MoveItRobotSession : IDisposable
@@ -29,6 +30,9 @@ namespace Erupt.Plugins.MoveIt
         public AttachedCollisionObjectListener AttachListener { get; internal set; }
         // The object holding this robot's own copy of the attach mirror; null when it uses one that is in the scene.
         internal GameObject attachHost;
+
+        /// <summary>Asks this robot's MoveIt which of its links are in collision as it is posed, and shows them on the robot.</summary>
+        public StateCollisionMonitor Collisions { get; }
 
         public bool HasStart => startState != null;
         public bool HasGoal => goalState != null;
@@ -51,6 +55,7 @@ namespace Erupt.Plugins.MoveIt
             this.plugin = plugin;
             Robot = robot;
             Client = new MoveItPlanningClient(robot, settings);
+            Collisions = new StateCollisionMonitor(Client, robot, plugin.FindCarriedObject) { Enabled = plugin.ShowCollisions };
             // The gripper verb belongs to core and moves the robot model's fingers; the real
             // gripper is reached through this robot's MoveIt.
             gripper = robot.Gripper;
@@ -63,6 +68,7 @@ namespace Erupt.Plugins.MoveIt
         {
             if (gripper != null) gripper.GripperCommanded -= Client.CommandGripper;
             StopPreview();
+            Collisions.Dispose();
             Client.Dispose();
             // The ghosts stand in the scene on their own and would outlive the robot.
             RobotGhosts ghosts = Ghosts;

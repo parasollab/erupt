@@ -91,16 +91,34 @@ namespace Erupt.Interaction.Backends.Tests
         public void TheSerializedValues_AreTheDefaults()
         {
             MakeHaptics();
-            Assert.IsTrue(haptics.HapticsEnabled);
+            Assert.IsFalse(haptics.HapticsEnabled, "The controllers do not pulse until the user switches the haptics on.");
             Assert.AreEqual(1f, haptics.Strength, 1e-6f);
             Assert.AreEqual(0.3f, haptics.Distance, 1e-6f);
-            Assert.IsFalse(store.Has(CollisionHaptics.StrengthKey), "Nothing is written until the user changes something.");
+            Assert.IsFalse(store.Has(CollisionHaptics.EnabledKey) || store.Has(CollisionHaptics.StrengthKey), "Nothing is written until the user changes something.");
+        }
+
+        [UnityTest]
+        public IEnumerator OffByDefault_NothingPulses_UntilTheUserSwitchesItOn()
+        {
+            MakeHaptics();
+            ObstacleAt(0.15f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0f, haptics.LastIntensity, 1e-6f, "An obstacle well inside the distance, and no pulse.");
+            Assert.IsTrue(float.IsPositiveInfinity(haptics.LastClosestDistance), "Nothing is measured either.");
+            Assert.AreEqual(0f, haptics.IntensityAt(0f), 1e-6f);
+
+            haptics.HapticsEnabled = true;
+            yield return null;
+            Assert.AreEqual(0.25f, haptics.LastIntensity, 0.01f, "Switched on: the same obstacle pulses the controllers.");
+            Assert.IsTrue(UserSettings.GetBool(CollisionHaptics.EnabledKey, false), "And that is remembered.");
         }
 
         [Test]
         public void StrengthAndDistance_ShapeThePulse_AndTheSwitchSilencesIt()
         {
             MakeHaptics();
+            haptics.HapticsEnabled = true;
             Assert.AreEqual(1f, haptics.IntensityAt(0f), 1e-5f, "Full strength at contact.");
             Assert.AreEqual(0.25f, haptics.IntensityAt(0.15f), 1e-5f, "Half way in, a quarter (the ramp is quadratic).");
             Assert.AreEqual(0f, haptics.IntensityAt(0.3f), 1e-6f, "Nothing at the threshold and beyond.");
@@ -131,6 +149,7 @@ namespace Erupt.Interaction.Backends.Tests
         public IEnumerator AChange_AppliesFromTheNextFrame()
         {
             MakeHaptics();
+            haptics.HapticsEnabled = true;
             ObstacleAt(0.15f);
             yield return null;
             yield return null;
@@ -166,7 +185,7 @@ namespace Erupt.Interaction.Backends.Tests
             MakeHaptics();
             int changes = 0;
             haptics.SettingsChanged += () => changes++;
-            haptics.HapticsEnabled = false;
+            haptics.HapticsEnabled = true;
             haptics.Strength = 0.35f;
             haptics.Distance = 0.12f;
             Assert.AreEqual(3, changes);
@@ -180,7 +199,7 @@ namespace Erupt.Interaction.Backends.Tests
 
             // The next session: another component, the same store.
             CollisionHaptics next = MakeHaptics();
-            Assert.IsFalse(next.HapticsEnabled);
+            Assert.IsTrue(next.HapticsEnabled, "Switched on in the last session: on in this one.");
             Assert.AreEqual(0.35f, next.Strength, 1e-6f);
             Assert.AreEqual(0.12f, next.Distance, 1e-6f);
 
@@ -213,9 +232,15 @@ namespace Erupt.Interaction.Backends.Tests
             var toggle = Control<Button>("CollisionHaptics");
             var strength = Control<Slider>("CollisionHapticsStrength");
             var distance = Control<Slider>("CollisionHapticsDistance");
-            Assert.AreEqual("Collision haptics: on", TextOf(toggle));
+            Assert.AreEqual("Collision haptics: off", TextOf(toggle), "Off until the user switches it on.");
             Assert.AreEqual("Strength: 100%", TextOf(strength));
             Assert.AreEqual("Distance: 30 cm", TextOf(distance));
+            Assert.IsFalse(strength.interactable, "With the haptics off the sliders are greyed out.");
+            Assert.IsFalse(distance.interactable);
+            toggle.onClick.Invoke();
+            Assert.IsTrue(haptics.HapticsEnabled);
+            Assert.AreEqual("Collision haptics: on", TextOf(toggle));
+            Assert.IsTrue(strength.interactable && distance.interactable);
             Assert.AreEqual(0f, strength.minValue, 1e-6f);
             Assert.AreEqual(1f, strength.maxValue, 1e-6f);
             Assert.AreEqual(0.05f, distance.minValue, 1e-6f);
@@ -234,7 +259,7 @@ namespace Erupt.Interaction.Backends.Tests
             toggle.onClick.Invoke();
             Assert.IsFalse(haptics.HapticsEnabled);
             Assert.AreEqual("Collision haptics: off", TextOf(toggle));
-            Assert.IsFalse(strength.interactable, "With the haptics off the sliders are greyed out.");
+            Assert.IsFalse(strength.interactable, "Off again: greyed out again.");
             Assert.IsFalse(distance.interactable);
             Assert.AreEqual("Strength: 60%", TextOf(strength), "Their values stay readable.");
             toggle.onClick.Invoke();

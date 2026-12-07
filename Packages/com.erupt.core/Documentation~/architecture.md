@@ -244,7 +244,7 @@ registration and for every robot that joins later, and disposed when its robot l
 
 | Plugin | Per-robot session |
 |---|---|
-| MoveIt (`MoveItRobotSession`) | `MoveItPlanningClient` on `robot.Ros`, captured start / goal, preview on the robot's `JointTrajectoryPlayer`, its `RobotGhosts`, planner discovery, the limit policy, its planning-scene endpoint and attach mirror |
+| MoveIt (`MoveItRobotSession`) | `MoveItPlanningClient` on `robot.Ros`, captured start / goal, preview on the robot's `JointTrajectoryPlayer`, its `RobotGhosts`, planner discovery, the limit policy, its planning-scene endpoint and attach mirror, the `StateCollisionMonitor` that shows its links in collision |
 | MTC (`MtcPlugin.RobotSession`) | `PickPlaceClient`, `MtcSolutionPlayer`, `PickPlaceTaskRecorder`, the solutions and the preview scope |
 | Demonstration (`DemonstrationCollectionPlugin.RobotSession`) | `DemonstrationRecorder` (with the robot's name map), a `JointTrajectoryPlayer` for replay |
 
@@ -275,8 +275,10 @@ all of them:
 - The active robot is shown without a tier 1 control, and only while there are several
   robots: the tier 2 header names the robot ("End Effector · left"), the tier 3 tab titles
   name it, and its links carry a light tint.
-- Highlights are layers of `RendererTint` (base colour, active robot, selected, joint limit):
-  property blocks, never material instances, each layer set and cleared on its own.
+- Highlights are layers of `RendererTint` (base colour, active robot, selected, joint limit,
+  collision): property blocks, never material instances, each layer set and cleared on its
+  own, the highest one showing. A joint at its limit is magenta and a link in collision red,
+  the colours RViz uses for the two.
 - The dispatcher offers every robot's tip and body to the router as an `IProximitySource`;
   `CollisionHaptics` reads them there.
 
@@ -453,15 +455,50 @@ No path moves a joint past its limits, and there is one reason for that:
   every ten seconds. Initial and named poses are clamped like any other write, and
   `RobotProfile.Validate()` lists pose values outside the limits.
 - **Refusals**: whatever cannot proceed reports an `InteractionRefusal` (reason, world point,
-  `Code`, `Subject`, `SourceId`) to `InteractionRouter.ReportRefusal`, which drops repeats of
-  the same code and subject within half a second (a drag reports every frame) and raises
-  `Refused`. Three consumers listen to that event and nothing else: `RefusalToast` (Erupt.Ui)
-  shows the reason as text at the refusal's point, `JointLimitIndicator` (Erupt.Robot, one per
-  robot) tints the link whose joint is at its limit, and `RefusalHaptics` (OpenXR backend,
-  one per controller) double-pulses the controller that caused it. IK reports `JointLimit`
-  when it falls short with a joint at a limit and `OutOfReach` otherwise; jogging into a
-  limit reports `JointLimit`; a plan outside the limits reports `PlanOutsideLimits`; a
-  mirrored state outside the model reports `LimitMismatch`.
+  `Code`, `Subject`, `SourceId`, `Sustained`) to `InteractionRouter.ReportRefusal`, which drops
+  repeats of the same code and subject within half a second (a drag reports every frame) and
+  raises `Refused`. Three consumers listen to that event and nothing else: `RefusalToast`
+  (Erupt.Ui) shows the reason as text at the refusal's point, `JointLimitIndicator`
+  (Erupt.Robot, one per robot) tints the link whose joint is at its limit, and
+  `RefusalHaptics` (OpenXR backend, one per controller) double-pulses the controller that
+  caused it. IK reports `JointLimit` when it falls short with a joint at a limit and
+  `OutOfReach` otherwise; jogging into a limit reports `JointLimit`; a plan outside the limits
+  reports `PlanOutsideLimits`; a mirrored state outside the model reports `LimitMismatch`.
+- **Refusals that last**: an arm that is being dragged or jogged passes joint limits and the
+  edge of its reach all the time, and a message that appears and is gone again tells the user
+  nothing. `RobotIntentDispatcher` therefore marks the `JointLimit` and `OutOfReach` refusals
+  it reports on every frame of a drag or a jog as lasting (`InteractionRefusal.WhileItLasts()`,
+  `Sustained`), and the router raises such a refusal only once it has been reported without a
+  break for `SustainedRefusalSeconds` (0.75 s; reports more than a quarter of a second apart
+  are two occasions). The text, the tint and the pulse all hang on `Refused`, so all three
+  wait together and none of them appears for a limit the arm only brushed. Once raised, the
+  refusal repeats every half second for as long as it holds, as before. Only a reporter that
+  repeats its refusal per frame of a continuous motion may mark it: a refusal that answers
+  one action (a press, the end of a gesture, `OutOfReach` from a plugin's one-off solve) is
+  not repeated, so held back it would never be said.
+- **Links in collision**: core shows them and does not find them. `LinkCollisionIndicator`
+  (Erupt.Robot, one per robot, `LinkCollisionIndicator.For(robotRoot)`) tints the parts it is
+  handed with `Show(parts)`, each call replacing the last, keeps a part that is no longer
+  reported tinted for a quarter of a second so that a grazing contact does not flicker, and
+  drops everything at once on `Clear()`. A link with nothing to draw (a flange, a tool
+  frame) is shown on the nearest link towards the base that has a renderer. The MoveIt
+  plugin feeds it: each robot's `StateCollisionMonitor` asks that robot's own `move_group`
+  about the robot as it is posed in Unity (`check_state_validity`, relative name on
+  `robot.Ros`; the whole robot, not the arm's group; the state laid over MoveIt's as a diff
+  so that what the robot carries there is kept) and passes on the bodies the contacts name:
+  robot links by name, through the robot's name rule, a link the Unity robot lacks on the
+  link whose name it starts with (`fr3_link5_sc` on `fr3_link5`), and an attached body as
+  the environment object of that id. A world object is not tinted; the link that touches it
+  is. One request is in flight at a time: every 0.1 s while the joints change, once a second
+  while they do not (the planning scene changes without the robot), none while a plan is
+  being made (`move_group` answers its services in turn). It is the planner's own answer,
+  with its planning scene, padding, allowed collisions and self-collisions, so a red link is
+  what `Plan` would refuse as "start state in collision"; there is no second collision check
+  in Unity (guidelines P1). When ROS is away, the answer does not come within two seconds, or
+  it comes back empty (what the endpoint returns for a request it could not deliver), nothing
+  is known and nothing is tinted. A collision is not a refusal: the robot model is not
+  stopped by an obstacle, so there is no text and no pulse. `MoveItPlugin.ShowCollisions`
+  (`showCollisions` in the inspector) switches it off.
 - **ROS**: everything goes through `IRosBus`. `PluginHost` puts the live bus
   (`RosBus.Instance` → `LiveRosBus`) in the context and gives it to the robot registry; it is
   the only code that reads `RosBus.Instance` (checked by `Erupt.Boundary.Tests` and CI). A
@@ -511,8 +548,9 @@ No path moves a joint past its limits, and there is one reason for that:
   demonstration is recorded at a time, on the robot it was started for.
 - **Haptics**: `CollisionHaptics` (OpenXR backend) pulses both controllers as any robot's tip
   nears a collider that is not part of a robot; the tips and the robots' own colliders come
-  from the router's `IProximitySource`s, so nothing is assigned per scene. The user sets
-  three things on the Settings tab while using the app: whether it pulses at all
+  from the router's `IProximitySource`s, so nothing is assigned per scene. It is off until
+  the user switches it on (the component's default and what the shipped scenes carry). The
+  user sets three things on the Settings tab while using the app: whether it pulses at all
   (`HapticsEnabled`, "Collision haptics: on / off"), how strongly at contact (`Strength`,
   0 to 100 % in steps of 5) and from how far (`Distance`, 5 to 50 cm in steps of 1). The
   component's serialized values are the defaults, it adds the section to the tier UI it

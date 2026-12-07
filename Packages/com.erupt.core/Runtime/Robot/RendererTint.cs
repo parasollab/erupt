@@ -7,7 +7,7 @@ namespace Erupt.Robot
     /// Colour overrides on renderers, in layers, as property blocks: no material is
     /// instantiated, so nothing leaks and shared materials stay shared. Several things tint the
     /// same link (it belongs to the active robot, its joint is selected, its joint is at a
-    /// limit); each sets and clears its own layer in any order and the highest layer that is
+    /// limit, it is in collision); each sets and clears its own layer in any order and the highest layer that is
     /// set shows. When the last layer goes, the renderer has the property block it had before.
     /// </summary>
     public static class RendererTint
@@ -22,10 +22,12 @@ namespace Erupt.Robot
             /// <summary>The object is selected or being dragged.</summary>
             Selected = 2,
             /// <summary>The joint that moves the object is at a limit.</summary>
-            JointLimit = 3
+            JointLimit = 3,
+            /// <summary>The planner reports the object in collision.</summary>
+            Collision = 4
         }
 
-        private const int LayerCount = 4;
+        private const int LayerCount = 5;
 
         private sealed class State
         {

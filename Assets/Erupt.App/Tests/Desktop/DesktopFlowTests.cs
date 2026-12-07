@@ -427,7 +427,7 @@ namespace Erupt.App.Desktop.Tests
         {
             CollisionHaptics haptics = Find<CollisionHaptics>();
             Assert.IsNotNull(haptics, "The reference scene has collision haptics.");
-            Assert.IsTrue(haptics.HapticsEnabled);
+            Assert.IsFalse(haptics.HapticsEnabled, "They are off until the user switches them on.");
             Assert.AreEqual(1f, haptics.Strength, 1e-6f, "The scene's value is the default.");
             Assert.AreEqual(0.3f, haptics.Distance, 1e-6f);
 
@@ -444,7 +444,15 @@ namespace Erupt.App.Desktop.Tests
             Slider strength = PanelSlider("CollisionHapticsStrength");
             Assert.AreEqual("Distance: 30 cm", TextOf(distance));
             Assert.AreEqual("Strength: 100%", TextOf(strength));
+            Assert.AreEqual("Collision haptics: off", TextOf(PanelButton("CollisionHaptics")));
+            Assert.IsFalse(distance.interactable || strength.interactable, "Off: the sliders are greyed out.");
+            Assert.AreEqual(0f, haptics.IntensityAt(0f), 1e-6f, "And nothing pulses.");
+
+            // The switch, on: the sliders can be worked.
+            yield return Click(OnScreen(PanelButton("CollisionHaptics"), "Collision haptics"));
+            Assert.IsTrue(haptics.HapticsEnabled, "A click on the switch turns the haptics on.");
             Assert.AreEqual("Collision haptics: on", TextOf(PanelButton("CollisionHaptics")));
+            Assert.IsTrue(distance.interactable && strength.interactable);
 
             // Drag the distance from where it is to four fifths of the way along.
             float pixels = Vector2.Distance(OnSlider(distance, 0f), OnSlider(distance, 1f));
@@ -476,7 +484,7 @@ namespace Erupt.App.Desktop.Tests
             Assert.AreEqual($"Strength: {Mathf.RoundToInt(haptics.Strength * 100f)}%", TextOf(strength));
             Assert.AreEqual(haptics.Strength, haptics.IntensityAt(0f), 1e-5f);
 
-            // The switch.
+            // The switch, off again.
             yield return Click(OnScreen(PanelButton("CollisionHaptics"), "Collision haptics"));
             Assert.IsFalse(haptics.HapticsEnabled, "A click on the switch turns the haptics off.");
             Assert.AreEqual("Collision haptics: off", TextOf(PanelButton("CollisionHaptics")));

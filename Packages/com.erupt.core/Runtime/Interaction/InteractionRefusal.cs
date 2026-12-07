@@ -59,8 +59,17 @@ namespace Erupt.Interaction
         /// </summary>
         public readonly string SourceId;
 
+        /// <summary>
+        /// True for a refusal that is reported on every frame for as long as its condition
+        /// holds: a drag against a joint limit, a target held out of reach. The router raises
+        /// such a refusal only once it has been reported without a break for
+        /// <see cref="InteractionRouter.SustainedRefusalSeconds"/>, so a robot that only passes
+        /// through the condition shows nothing. See <see cref="WhileItLasts"/>.
+        /// </summary>
+        public readonly bool Sustained;
+
         private InteractionRefusal(bool isRefused, RefusalCode code, string reason, Vector3 worldPoint,
-                                   Transform subject, string sourceId)
+                                   Transform subject, string sourceId, bool sustained)
         {
             IsRefused = isRefused;
             Code = code;
@@ -68,19 +77,29 @@ namespace Erupt.Interaction
             WorldPoint = worldPoint;
             Subject = subject;
             SourceId = sourceId;
+            Sustained = sustained;
         }
 
         public static readonly InteractionRefusal None =
-            new InteractionRefusal(false, RefusalCode.None, null, Vector3.zero, null, null);
+            new InteractionRefusal(false, RefusalCode.None, null, Vector3.zero, null, null, false);
 
         public static InteractionRefusal Refuse(string reason, Vector3 worldPoint) =>
-            new InteractionRefusal(true, RefusalCode.Unspecified, reason, worldPoint, null, null);
+            new InteractionRefusal(true, RefusalCode.Unspecified, reason, worldPoint, null, null, false);
 
         public static InteractionRefusal Refuse(RefusalCode code, string reason, Vector3 worldPoint, Transform subject = null) =>
-            new InteractionRefusal(true, code == RefusalCode.None ? RefusalCode.Unspecified : code, reason, worldPoint, subject, null);
+            new InteractionRefusal(true, code == RefusalCode.None ? RefusalCode.Unspecified : code, reason, worldPoint, subject, null, false);
 
         /// <summary>The same refusal, attributed to the input source that caused it.</summary>
         public InteractionRefusal From(string sourceId) =>
-            new InteractionRefusal(IsRefused, Code, Reason, WorldPoint, Subject, sourceId);
+            new InteractionRefusal(IsRefused, Code, Reason, WorldPoint, Subject, sourceId, Sustained);
+
+        /// <summary>
+        /// The same refusal, marked as one that its reporter repeats on every frame while the
+        /// condition holds (<see cref="Sustained"/>). Only the code that reports per frame of a
+        /// continuous motion (a drag, a jog) marks a refusal this way; a refusal that answers
+        /// one action (a press, the end of a gesture) is left as it is and is raised at once.
+        /// </summary>
+        public InteractionRefusal WhileItLasts() =>
+            new InteractionRefusal(IsRefused, Code, Reason, WorldPoint, Subject, SourceId, true);
     }
 }

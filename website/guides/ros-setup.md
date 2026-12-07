@@ -103,7 +103,7 @@ Every name is relative to the robot's namespace. For a robot without a namespace
 | --- | --- | --- |
 | `joint_states` | topic | in |
 | `<controller>/joint_trajectory` | topic | out |
-| `plan_kinematic_path`, `query_planner_interface`, `get_planning_scene` | services | out |
+| `plan_kinematic_path`, `query_planner_interface`, `get_planning_scene`, `check_state_validity` | services | out |
 | `collision_object` | topic | out |
 | `collision_objects_ros`, `attached_collision_objects_ros` | topics | in |
 | `execute_trajectory` | action | out (the gripper) |

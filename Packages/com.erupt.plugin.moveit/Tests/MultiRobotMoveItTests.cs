@@ -117,7 +117,7 @@ namespace Erupt.Plugins.MoveIt.Tests
             foreach (string ns in FakeRobots.ThreeIds)
             {
                 expectedSubscriptions.AddRange(new[] { $"/{ns}/joint_states", $"/{ns}/collision_objects_ros", $"/{ns}/attached_collision_objects_ros" });
-                expectedServices.AddRange(new[] { $"/{ns}/plan_kinematic_path", $"/{ns}/query_planner_interface", $"/{ns}/get_planning_scene" });
+                expectedServices.AddRange(new[] { $"/{ns}/plan_kinematic_path", $"/{ns}/query_planner_interface", $"/{ns}/check_state_validity", $"/{ns}/get_planning_scene" });
                 expectedPublishers.AddRange(new[] { $"/{ns}/arm_controller/joint_trajectory", $"/{ns}/collision_object" });
             }
             CollectionAssert.AreEquivalent(expectedSubscriptions, bus.Subscriptions);

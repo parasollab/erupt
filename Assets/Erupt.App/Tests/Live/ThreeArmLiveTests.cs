@@ -167,6 +167,14 @@ namespace Erupt.App.Live.Tests
             yield return AssertPlanAroundObstacle(Robot("third"));
         }
 
+        [UnityTest, Order(95)]
+        public IEnumerator T09b_LinksInCollision_AreShownOnTheRobotThatCollides()
+        {
+            yield return Enter();
+            yield return AssertLinksInCollisionAreShown(Robot("third"));
+            yield return AssertLinksInCollisionAreShown(Robot("left"));
+        }
+
         [UnityTest, Order(100)]
         public IEnumerator T10_GripperVerb_ReachesOnlyTheRobotItWasPressedOn()
         {

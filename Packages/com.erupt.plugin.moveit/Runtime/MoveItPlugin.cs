@@ -38,6 +38,10 @@ namespace Erupt.Plugins.MoveIt
         [Tooltip("When a plan arrives for the robot the user is working with, select it, so its menu (Preview, Execute) is there " +
                  "without hunting for the plan's handle. Off leaves the selection where it was.")]
         [SerializeField] private bool selectNewPlan = true;
+        [Tooltip("Show on each robot which of its links its MoveIt finds in collision, posed as the robot is in Unity: the links are " +
+                 "tinted red while they collide (with an obstacle, with the robot itself, through an object it carries). " +
+                 "Off: MoveIt is not asked and nothing is shown.")]
+        [SerializeField] private bool showCollisions = true;
 
         private RobotSessions<MoveItRobotSession> sessions;
         private PlannerSettingsTab tab;
@@ -63,6 +67,28 @@ namespace Erupt.Plugins.MoveIt
         {
             get => selectNewPlan;
             set => selectNewPlan = value;
+        }
+
+        /// <summary>
+        /// Whether each robot shows the links its MoveIt finds in collision
+        /// (<see cref="StateCollisionMonitor"/>, <see cref="LinkCollisionIndicator"/>). On by default.
+        /// </summary>
+        public bool ShowCollisions
+        {
+            get => showCollisions;
+            set
+            {
+                showCollisions = value;
+                if (sessions == null) return;
+                foreach (MoveItRobotSession session in sessions) session.Collisions.Enabled = value;
+            }
+        }
+
+        // The Unity object of a body a robot's MoveIt holds attached, for the collision display.
+        internal Transform FindCarriedObject(string id)
+        {
+            var environment = Context?.Environment;
+            return environment != null && environment.TryGet(id, out GameObject carried) ? carried.transform : null;
         }
 
         /// <summary>
@@ -192,6 +218,13 @@ namespace Erupt.Plugins.MoveIt
             if (sessions != null)
                 foreach (MoveItRobotSession session in sessions) session.Client.Tick();
             WatchConnection();
+            // After the connection has been looked at: nothing is asked until it has settled.
+            if (sessions != null)
+                foreach (MoveItRobotSession session in sessions)
+                {
+                    if (linkOpen) session.Collisions.Tick();
+                    else session.Collisions.Forget();
+                }
         }
 
         // How long the endpoint has to be unreachable before coming back counts as an outage
