@@ -20,6 +20,14 @@
         "com.erupt.core": "1.0.0-preview.1"
       }
     },
+    "com.erupt.plugin.correction": {
+      "version": "file:com.erupt.plugin.correction",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.erupt.core": "1.0.0-preview.1"
+      }
+    },
     "com.erupt.plugin.demonstration": {
       "version": "file:com.erupt.plugin.demonstration",
       "depth": 0,

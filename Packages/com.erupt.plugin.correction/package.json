@@ -1,0 +1,24 @@
+{
+  "name": "com.erupt.plugin.correction",
+  "version": "1.0.0-preview.1",
+  "displayName": "ERUPT Correction Plugin",
+  "description": "Replays recorded rollouts of a robot arm (joints, gripper and the objects around it) in an ERUPT scene and records the user's corrections of them: a push of the tool's path, made by dragging the end effector with the tool's tilt held, or an object put somewhere else. A correction is saved to a file and published over ROS.",
+  "unity": "6000.3",
+  "license": "BSD-3-Clause",
+  "dependencies": {
+    "com.erupt.core": "1.0.0-preview.1"
+  },
+  "keywords": [
+    "robotics",
+    "xr",
+    "erupt",
+    "plugin",
+    "learning-from-demonstration",
+    "corrections"
+  ],
+  "author": {
+    "name": "Parasol Lab, UIUC",
+    "email": "parasol-opensource@cs.illinois.edu",
+    "url": "https://parasollab.web.illinois.edu"
+  }
+}
