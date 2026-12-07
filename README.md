@@ -62,6 +62,7 @@ here: planning a first motion with the mouse, then building for the headset.
 | `com.erupt.plugin.moveit` | Motion planning with MoveIt 2 and planning-scene synchronisation |
 | `com.erupt.plugin.mtc` | Pick and place with MoveIt Task Constructor. Needs the MoveIt plugin |
 | `com.erupt.plugin.demonstration` | Recording, replaying and publishing demonstrations |
+| `com.erupt.plugin.correction` | Replaying recorded rollouts and recording the user's corrections of them |
 | `com.erupt.plugin.ar` | Optional. Places robots in the room from printed AprilTags, and turns room furniture into obstacles |
 | `com.erupt.plugin.sim-import` | Optional editor tool. Makes a scene from an Isaac Sim (USD) or MuJoCo environment. Needs the MoveIt plugin |
 | `com.erupt.robot.franka` | Franka Research 3 and Franka Emika Panda, each with the Franka Hand |

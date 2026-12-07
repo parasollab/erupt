@@ -18,7 +18,8 @@
       { "files": [ "index.md", "toc.yml", "guides/**.md", "guides/toc.yml", "reference/toc.yml", "api/**.yml", "api/index.md" ] },
       { "src": "../Packages/com.erupt.core/Documentation~", "files": [ "*.md" ], "dest": "reference/core" },
       { "src": "../Packages/com.erupt.plugin.mtc/Documentation~", "files": [ "*.md" ], "dest": "reference/mtc" },
-      { "src": "../Packages/com.erupt.plugin.sim-import/Documentation~", "files": [ "*.md" ], "dest": "reference/sim-import" }
+      { "src": "../Packages/com.erupt.plugin.sim-import/Documentation~", "files": [ "*.md" ], "dest": "reference/sim-import" },
+      { "src": "../Packages/com.erupt.plugin.correction/Documentation~", "files": [ "*.md" ], "dest": "reference/correction" }
     ],
     "resource": [ { "files": [ "images/**", "fonts/**" ] } ],
     "output": "_site",

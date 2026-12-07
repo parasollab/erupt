@@ -16,6 +16,8 @@
       href: multi-arm.md
     - name: Collecting demonstrations
       href: demonstrations.md
+    - name: Correcting a recorded motion
+      href: corrections.md
     - name: AR placement (optional)
       href: ar.md
     - name: Importing a simulation environment

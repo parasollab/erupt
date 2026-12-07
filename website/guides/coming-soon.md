@@ -48,7 +48,9 @@ Today a plan's menu has **Execute** and **Preview**.
 
 How a correction should begin, and how it should relate to the plan it corrects, is still
 being designed. In the meantime, record the motion you want as a demonstration from the
-**Demonstrations** tab. See [Collecting demonstrations](demonstrations.md).
+**Demonstrations** tab. See [Collecting demonstrations](demonstrations.md). A motion recorded
+outside the app (a policy's attempt at a task, for example) can already be replayed and
+corrected by pushing its path. See [Correcting a recorded motion](corrections.md).
 
 ## On a point of a plan
 

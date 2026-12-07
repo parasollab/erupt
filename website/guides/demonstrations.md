@@ -35,7 +35,8 @@ One demonstration is recorded at a time, on the robot it was started for. The ro
 leave its joint limits while you record, and a replay names any joint that would.
 
 Correcting a plan the robot made, from the plan's own menu, is not available yet. See
-[Coming soon](coming-soon.md).
+[Coming soon](coming-soon.md). A motion that was recorded somewhere else can be replayed and
+corrected: see [Correcting a recorded motion](corrections.md).
 
 ## What goes to ROS
 
