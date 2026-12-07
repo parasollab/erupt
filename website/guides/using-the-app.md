@@ -68,7 +68,7 @@ Tier 3, the panel, tab by tab:
       <figcaption><strong>Demonstrations.</strong> <strong>Replay</strong> and <strong>Publish</strong> are greyed out until something is recorded.</figcaption>
     </figure>
     <figure>
-      <img width="1055" height="750" src="../images/panel-settings.webp" alt="The Settings tab: Connected to ROS at 192.168.1.20:10000, Change address, Collision haptics on, a Strength slider at 100 %, a Distance slider at 30 cm." loading="lazy">
+      <img width="1055" height="750" src="../images/panel-settings.webp" alt="The Settings tab: Connected to ROS at 192.168.1.20:10000, Change address, Collision haptics switched on, a Strength slider at 100 %, a Distance slider at 30 cm." loading="lazy">
       <figcaption><strong>Settings.</strong> The <a href="#ros-connection">ROS connection</a> and the <a href="#collision-haptics">collision haptics</a>, both described below.</figcaption>
     </figure>
   </div>
@@ -227,12 +227,13 @@ Hands have no locomotion (walk instead) and no haptics.
 
 ## Collision haptics
 
-Both controllers pulse when a robot's end effector comes close to an obstacle, more strongly
-the closer it gets. The panel's **Settings** tab changes this while you use the app:
+Both controllers can pulse when a robot's end effector comes close to an obstacle, more
+strongly the closer it gets. This is off until you switch it on, on the panel's **Settings**
+tab, which also sets how it behaves:
 
 | Control | What it does |
 | --- | --- |
-| **Collision haptics: on / off** | Switches the pulses on or off |
+| **Collision haptics: on / off** | Switches the pulses on or off. It starts off, and the two sliders are greyed out while it is off |
 | **Strength** | How strong the pulse is at contact, from 0 to 100 % |
 | **Distance** | How close the end effector has to come before the pulses start, from 5 to 50 cm |
 
@@ -291,9 +292,12 @@ key or switch them off altogether, select the `ERUPT` object in the scene and lo
 
 The robot in the headset cannot be moved past its joint limits, whichever way you move it.
 
-- When you drag the end effector and a joint reaches its limit, the robot stops following,
-  the link at the limit is tinted, a short message names the joint, and the controller that
-  caused it pulses twice.
+- When you drag the end effector and a joint reaches its limit, the robot stops following.
+  Keep pulling for about a second and ERUPT tells you why: the link at the limit is tinted
+  magenta, a short message names the joint, and the controller that caused it pulses twice. A
+  limit the arm only passes on its way somewhere else shows nothing, so the messages do not
+  flicker past while you move the arm about. Jogging a joint with the thumbstick works the
+  same way.
 - When a plan or a pick-and-place solution contains a joint value outside the limits, ERUPT
   tells you which joint, shows the preview clamped to the limits, and refuses to execute it.
   A planner plugin can be set to allow execution anyway (`allowExecutionOutsideLimits`).
@@ -304,12 +308,33 @@ The robot in the headset cannot be moved past its joint limits, whichever way yo
   at the limit and warns about the mismatch.
 
 <figure class="guide-shot">
-  <a href="../images/joint-limit.webp"><img width="1600" height="1000" src="../images/joint-limit.webp" alt="The arm stretched upwards with one link tinted red, and a red message next to it: fr3_joint4 is at its upper limit." loading="lazy"></a>
+  <a href="../images/joint-limit.webp"><img width="1600" height="1000" src="../images/joint-limit.webp" alt="The arm stretched upwards with one link tinted magenta, and a red message next to it: fr3_joint4 is at its upper limit." loading="lazy"></a>
   <figcaption>The elbow joint turned as far as it goes: the link it moves is tinted and the message names the joint.</figcaption>
 </figure>
 
 The limits come from the robot's profile, which is generated from its URDF. See
 [Adding a robot](add-a-robot.md).
+
+## Collisions
+
+With MoveIt connected, a link that is in collision is tinted red for as long as it collides,
+as in RViz: with an obstacle, with another link of the same robot, or through an object the
+robot is carrying (the object is tinted then). You see it while you pose the arm, before you
+set a start or a goal there, which is when MoveIt would refuse the plan with "the start state
+is in collision" or "the goal is in collision".
+
+The answer comes from the robot's own MoveIt, for the robot as it is posed in the headset, so
+it is what the planner will say: it uses the planning scene MoveIt holds, its collision
+padding and its allowed collisions. It follows the arm with a short delay, a fraction of a
+second. Without a connection to MoveIt nothing is tinted. The robot in the headset is not
+stopped by an obstacle; it shows you the collision and lets you move on.
+
+<figure class="guide-shot">
+  <a href="../images/link-collision.webp"><img width="1600" height="1000" src="../images/link-collision.webp" alt="The arm with a grey bar passing through its forearm. The forearm link is tinted red; the rest of the arm is white." loading="lazy"></a>
+  <figcaption>A bar was placed across the forearm. MoveIt reports that link in collision, and it stays red until the arm or the bar is moved.</figcaption>
+</figure>
+
+Red is a collision and magenta is a joint at its limit, the colours RViz uses for the two.
 
 ## Several robots
 
@@ -329,6 +354,11 @@ An action that cannot be carried out is never silently dropped. A short message 
 you were pointing and says why: the goal is out of reach, a joint is at its limit, no planner
 is connected for this robot, the robot has no gripper, the execution failed on the ROS side,
 and so on.
+
+Two of these happen all the time while an arm is being moved and mean nothing when they pass:
+a joint at its limit and a handle held further than the arm reaches. ERUPT tells you about
+them once you have stayed there for about a second, and not at all if you move on before that.
+Everything else is said at once.
 
 <figure class="guide-shot">
   <a href="../images/out-of-reach.webp"><img width="1600" height="1000" src="../images/out-of-reach.webp" alt="The arm stretched out flat along the counter, with a red message at its end effector: Target is out of reach by 23 cm." loading="lazy"></a>

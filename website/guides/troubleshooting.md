@@ -50,7 +50,7 @@ ERUPT says why in a message next to the menu. The usual reasons:
 | --- | --- |
 | ROS is not connected | See the section above |
 | The planner found no path | Move the goal, or move an obstacle out of the way. A goal inside an obstacle is always refused |
-| The start is in collision | The robot's start pose touches an obstacle in the planning scene. Move the obstacle, or set a different start. The `move_group` log on the ROS side names the two things that touch |
+| The start is in collision | The robot's start pose touches an obstacle in the planning scene. Put the robot back in that pose: the links that touch are tinted red (see *A link of the robot is red* below). Move the obstacle, or set a different start. The `move_group` log on the ROS side names the two things that touch |
 | A joint would leave its limits | The plan came from a robot description that differs from the one in Unity. See *Joint limit warnings* below |
 | Set a start first | Select the end effector and choose **Set Start** before **Plan** |
 
@@ -59,11 +59,29 @@ When **Execute** fails, the message at the plan gives the reason the ROS side re
 After the robot has executed a motion, press **Set Start** again before the next plan.
 Otherwise the next plan starts from the old start pose.
 
-## The robot stops while I drag it, and one link changes colour
+## The robot stops while I drag it, and one link turns magenta
 
 A joint reached its limit. The tinted link is the one that stopped, and the message names the
-joint. Drag back, or choose a goal the arm can reach differently. ERUPT never moves a joint past
-its limits, whatever the source of the motion.
+joint. Both appear when you have pulled against the limit for about a second; a limit the arm
+only passes shows nothing. Drag back, or choose a goal the arm can reach differently. ERUPT
+never moves a joint past its limits, whatever the source of the motion.
+
+## A link of the robot is red
+
+MoveIt finds that link in collision, for the robot as it is posed in the headset: with an
+obstacle, with another link of the robot, or (when an object the robot carries is red) through
+that object. A plan that starts or ends in this pose is refused. Move the arm or the obstacle
+until the red is gone.
+
+- **Red where nothing seems to touch.** MoveIt checks against its own planning scene. An
+  obstacle that is there and not in the headset, or one that is larger there, shows up this
+  way: see *Obstacles in the headset and in MoveIt disagree* below. MoveIt may also pad the
+  robot's links, so a link turns red a little before it visibly touches.
+- **Nothing turns red although the arm is inside an obstacle.** The display needs MoveIt's
+  answer: check the connection, and that the robot's `move_group` offers the
+  `check_state_validity` service (it does by default). Objects that are only scenery in Unity
+  and not obstacles in the planning scene do not count.
+- **To switch the display off**, clear **Show Collisions** on the `MoveItPlugin` object.
 
 ## Joint limit warnings while the robot mirrors ROS
 

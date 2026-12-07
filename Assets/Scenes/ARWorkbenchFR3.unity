@@ -1529,7 +1529,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21082724386042f58965f7f45b24d1e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Erupt.Interaction.Backends.OpenXR::Erupt.Interaction.Backends::CollisionHaptics
-  hapticsOn: 1
+  hapticsOn: 0
   maxIntensity: 1
   minDistance: 0.3
   showInSettings: 1

@@ -115,7 +115,7 @@ closed panel or another tab.
 
 Some controls are spatial data and belong in the scene itself, not in any tier:
 gripper pose widget, cost-paint brush, constraint tube, trajectory scrub ribbon
-rendered along the path, joint-limit indicators on links.
+rendered along the path, joint-limit and collision indicators on links.
 
 ---
 
@@ -171,6 +171,24 @@ is driven from the router's refusal event: the reason as text at the point of
 failure, a tint on the link whose joint is at its limit, a double pulse on the
 controller that caused it. A feature that refuses reports the refusal; it does
 not draw its own warning.
+
+A refusal is for the user who is stuck, not for a state the robot passes
+through. While an arm is dragged or jogged it brushes joint limits and the edge
+of its reach constantly; a message that appears and is gone before it can be
+read is noise, and it teaches the user to ignore the messages that matter.
+Refusals that are reported on every frame of a continuous motion are therefore
+marked as lasting, and the router raises them only once the condition has held
+for a moment (text, tint and pulse together). A refusal that answers a single
+action is never held back.
+
+### State is shown, not announced
+
+What is true of the robot for as long as a condition holds, and stops no
+action, is shown on the robot and says nothing: a link in collision is tinted
+for as long as it collides, with no message and no pulse. It becomes a refusal,
+with a reason, only when the user asks for something it prevents (a plan from
+that pose). The planner decides what collides; ERUPT displays the planner's
+answer and keeps no collision model of its own (P1).
 
 ### Joint limits are not negotiable
 
@@ -288,6 +306,8 @@ parameters remain available in tier 3 for expert users.
 
 Planning failure must produce a spatial explanation: highlight the colliding
 geometry, or indicate that the goal is unreachable. Never report bare failure.
+The colliding links are highlighted while the user poses the robot, before a
+plan is asked for, so the failure is seen coming.
 
 ---
 

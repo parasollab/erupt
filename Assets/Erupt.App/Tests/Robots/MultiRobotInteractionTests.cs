@@ -346,6 +346,51 @@ namespace Erupt.App.Robots.Tests
             Assert.IsFalse(dispatcher.IsDragging("right-hand"));
         }
 
+        // The user hears about a handle that is out of reach, or a joint at its limit, when they
+        // hold the arm there; an arm that only passes through such a state says nothing.
+        [UnityTest]
+        public IEnumerator AHandlePulledOutOfReach_IsRefused_OnceItIsHeldThere_NotWhenItPassesBy()
+        {
+            router.SustainedRefusalSeconds = 0.4f;
+            Aim(right.Interaction.Handle, out Ray ray, out RaycastHit hit);
+            dispatcher.OnBeginDrag(Intent(IntentKind.BeginDrag, "right-hand", ray, hit));
+            var far = new Ray(ray.origin + new Vector3(0f, 3f, 0f), ray.direction);
+
+            // Out of reach for as long as it takes the arm to stretch out and a frame more, then back.
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (!right.Interaction.LastRefusal.IsRefused && Time.realtimeSinceStartup < deadline)
+            {
+                dispatcher.OnDrag(Intent(IntentKind.Drag, "right-hand", far, default, false));
+                yield return null;
+            }
+            Assert.IsTrue(right.Interaction.LastRefusal.IsRefused, "The arm cannot follow the handle that far.");
+            dispatcher.OnDrag(Intent(IntentKind.Drag, "right-hand", far, default, false));
+            Assert.IsEmpty(refusals, "The arm has only just got there: nothing is said yet.");
+
+            // Back within reach for longer than a slow frame: the visit is over.
+            float backAt = Time.unscaledTime;
+            while (Time.unscaledTime - backAt < 0.5f)
+            {
+                dispatcher.OnDrag(Intent(IntentKind.Drag, "right-hand", ray, default, false));
+                yield return null;
+            }
+            Assert.IsEmpty(refusals, "It passed by: the user was told nothing.");
+
+            // Out again, and held there.
+            deadline = Time.realtimeSinceStartup + 15f;
+            while (refusals.Count == 0 && Time.realtimeSinceStartup < deadline)
+            {
+                dispatcher.OnDrag(Intent(IntentKind.Drag, "right-hand", far, default, false));
+                yield return null;
+            }
+            Assert.AreEqual(1, refusals.Count, "Held out of reach: now the user is told.");
+            Assert.IsTrue(refusals[0].Code == RefusalCode.OutOfReach || refusals[0].Code == RefusalCode.JointLimit, refusals[0].Code.ToString());
+            Assert.IsTrue(refusals[0].Sustained);
+            Assert.AreEqual("right-hand", refusals[0].SourceId);
+
+            dispatcher.OnEndDrag(Intent(IntentKind.EndDrag, "right-hand", far, default, false));
+        }
+
         [UnityTest]
         public IEnumerator ARayThatMissesEveryRobot_ButPassesAHandle_DragsTheNearestHandle()
         {

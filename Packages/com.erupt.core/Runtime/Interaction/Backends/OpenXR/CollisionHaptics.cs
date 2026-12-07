@@ -22,8 +22,9 @@ namespace Erupt.Interaction.Backends
     /// (<see cref="Strength"/>) and from how far (<see cref="Distance"/>). The component adds
     /// its own section to that tab when the scene has a tier UI, so no scene wires anything
     /// and a scene without this component has no such controls. The serialized values are
-    /// the defaults; what the user sets is kept between sessions (<see cref="UserSettings"/>)
-    /// and applies from the next frame.
+    /// the defaults, and the default is off: the controllers do not pulse until the user
+    /// switches the haptics on. What the user sets is kept between sessions
+    /// (<see cref="UserSettings"/>) and applies from the next frame.
     /// </remarks>
     public class CollisionHaptics : MonoBehaviour
     {
@@ -39,8 +40,8 @@ namespace Erupt.Interaction.Backends
         public const string SettingsSection = "collision-haptics";
 
         [Header("Defaults (the user changes these on the Settings tab)")]
-        [Tooltip("Whether the controllers pulse at all.")]
-        [SerializeField] private bool hapticsOn = true;
+        [Tooltip("Whether the controllers pulse at all. Off until the user switches them on.")]
+        [SerializeField] private bool hapticsOn = false;
         [Tooltip("Strength of the pulse at contact, 0 to 1.")]
         [SerializeField, Range(0f, 1f)] private float maxIntensity = 1.0f;
         [Tooltip("How close a robot's tip has to come to an obstacle before the controllers pulse, in metres.")]
@@ -87,7 +88,7 @@ namespace Erupt.Interaction.Backends
         /// <summary>Raised when the switch, the strength or the distance changes.</summary>
         public event Action SettingsChanged;
 
-        /// <summary>Whether the controllers pulse at all. Applies from the next frame and is remembered.</summary>
+        /// <summary>Whether the controllers pulse at all; off by default. Applies from the next frame and is remembered.</summary>
         public bool HapticsEnabled
         {
             get => hapticsOn;

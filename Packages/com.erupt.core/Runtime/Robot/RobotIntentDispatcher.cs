@@ -314,10 +314,18 @@ namespace Erupt.Robot
         }
 
         // The refusal goes out with the source that caused it, so the feedback can answer on
-        // that controller. The router drops repeats, so reporting on every frame is fine.
+        // that controller. It is reported on every frame of the drag or the jog for as long as
+        // it holds; the router drops the repeats. A joint at its limit and a target out of
+        // reach are states an arm passes through all the time while it is being moved, so
+        // those two are marked as lasting: the router raises them once the robot has been held
+        // there for a moment, and says nothing about a limit the arm only brushed. Anything
+        // else (a link that cannot be dragged at all) is said at once.
         private void Surface(InteractionRefusal refusal, InteractionIntent intent)
         {
-            if (refusal.IsRefused && router != null) router.ReportRefusal(refusal.From(intent.Sample.SourceId));
+            if (!refusal.IsRefused || router == null) return;
+            refusal = refusal.From(intent.Sample.SourceId);
+            bool passesBy = refusal.Code == RefusalCode.JointLimit || refusal.Code == RefusalCode.OutOfReach;
+            router.ReportRefusal(passesBy ? refusal.WhileItLasts() : refusal);
         }
 
         // ---- the active robot ------------------------------------------------------------------

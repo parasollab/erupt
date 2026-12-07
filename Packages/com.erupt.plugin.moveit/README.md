@@ -17,7 +17,7 @@ Contract and lifecycle: `com.erupt.core/Documentation~/plugin-authoring.md`. Gen
    `RobotProfile`: the planning group (`armGroup`), `jointStatesTopic`,
    `trajectoryCommandTopic` (`<controller>/joint_trajectory`), the planning frame id and the
    ROS ↔ Unity joint-name rule. `MoveItPlanningSettings` on `MoveItPlugin` keeps what is
-   MoveIt's own: the service names (`plan_kinematic_path`, `query_planner_interface`) and the
+   MoveIt's own: the service names (`plan_kinematic_path`, `query_planner_interface`, `check_state_validity`) and the
    planner defaults (pipeline, planner id, attempts, allowed time).
 3. **Planning scene.** Put `MoveItPlanningSceneSync`, `CollisionObjectsListenerSimple` and
    `AttachedCollisionObjectListener` on one scene object (`CollisionObjectListener` in
@@ -53,9 +53,21 @@ Contract and lifecycle: `com.erupt.core/Documentation~/plugin-authoring.md`. Gen
    not happen when the user has moved the robot or a preview has played since the connection
    came up, and a start that was already set is kept as it was set. `adoptRobotStateOnConnect`
    on the plugin turns it off; "Mirror joints" on the tab is the continuous version.
-6. **Tests.** Test Runner → `Erupt.Plugins.MoveIt.Tests` (PlayMode): planning client,
+6. **Links in collision.** While the user poses a robot, the links its MoveIt finds in
+   collision are tinted red on it, as in RViz: with an obstacle, with the robot itself, or
+   through an object it carries (the object is tinted). Each robot's `StateCollisionMonitor`
+   (`MoveItRobotSession.Collisions`) asks that robot's `move_group` about the robot as it is
+   posed in Unity (`check_state_validity`, a default `move_group` capability; the name is
+   `stateValidityServiceName` in the plugin's settings and relative to the robot's namespace)
+   and hands the links the contacts name to core's `LinkCollisionIndicator`. It asks every
+   0.1 s while the joints change and once a second while they do not, never while a plan is
+   being made, and shows nothing when no answer comes. So a red link is what `Plan` would
+   refuse as a start or goal in collision, seen before the plan is asked for. `showCollisions`
+   on the plugin (`MoveItPlugin.ShowCollisions`) turns it off; `Collisions.Colliding`,
+   `IsKnown` and `Changed` are there for code that wants to know.
+7. **Tests.** Test Runner → `Erupt.Plugins.MoveIt.Tests` (PlayMode): planning client,
    collision-object flow, the fan-out with three planning scenes, three robots under one
-   plugin, and the tab, all against `FakeRosBus` / `FakeRobotModel` / `FakeRobots`.
+   plugin, the links in collision, and the tab, all against `FakeRosBus` / `FakeRobotModel` / `FakeRobots`.
 
 ## Layout
 
@@ -64,6 +76,8 @@ Runtime/MoveItPlugin.cs                 the plugin (Erupt.Plugins.MoveIt): Plann
 Runtime/MoveItRobotSession.cs           what the plugin keeps for one robot
 Runtime/MoveItPlanningClient.cs         transport (plain C#): joint-state mirror, planner discovery,
                                         motion-plan service, execution — on a robot's IRosBus + IRobotModel
+Runtime/StateCollisionMonitor.cs        asks a robot's MoveIt which of its links collide as it is posed (plain C#)
+                                        and shows them on the robot (core's LinkCollisionIndicator)
 Runtime/PlannerSettingsTab.cs           tier 3 tab (7 interactive elements), for the active robot
 Runtime/PlanningSceneFanout.cs          one environment ↔ every robot's planning scene (ledger, owners, frames)
 Runtime/MoveItPlanningSceneSync.cs      EnvironmentRegistry → a CollisionObjectPublisher per object
@@ -73,6 +87,6 @@ Runtime/CollisionObjectPublisher.cs     detects that an object appeared / moved 
 Runtime/CollisionObjectsListenerSimple.cs   the Unity side of the mirror: one object per id
 Runtime/AttachedCollisionObjectListener.cs  attach / detach mirroring, one per robot
 Runtime/Messages/                       moveit_msgs (Erupt.Plugins.MoveIt.Messages)
-Tests/                                  MoveItPlanningClientTests, CollisionObjectFlowTests, CompoundCollisionObjectTests, PlanningSceneFanoutTests, MultiRobotMoveItTests, MoveItFirstRunTests, ObstacleCommandTests, PlannerSettingsTabTests
+Tests/                                  MoveItPlanningClientTests, CollisionObjectFlowTests, CompoundCollisionObjectTests, PlanningSceneFanoutTests, MultiRobotMoveItTests, StateCollisionTests, MoveItFirstRunTests, ObstacleCommandTests, PlannerSettingsTabTests
 Prefabs/MoveItPlugin.prefab
 ```

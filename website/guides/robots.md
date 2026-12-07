@@ -69,9 +69,9 @@ For more than one robot in a scene, see [Several robot arms](multi-arm.md).
 ## Joint limits
 
 ERUPT never moves a joint past its limits, whether you drag the arm, jog a joint, preview a
-plan or mirror the ROS robot. When a joint reaches a limit while you drag, the arm stops, the
-link is tinted and a message names the joint. A plan that would leave the limits can be
-previewed but not executed.
+plan or mirror the ROS robot. When a joint reaches a limit while you drag, the arm stops; keep
+pulling for a moment and the link is tinted and a message names the joint. A plan that would
+leave the limits can be previewed but not executed.
 
 The limits come from the robot description. To tighten them for your cell, select the robot's
 profile (the `.asset` next to the prefab) and set an override on the joint; overrides survive

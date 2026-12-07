@@ -9,8 +9,10 @@ namespace Erupt.Robot
     /// the router raises a joint-limit refusal about it, and stays tinted for
     /// <see cref="HoldSeconds"/> after the last one. While the user keeps pushing against the
     /// limit the refusals keep coming (the router lets one through every half second), so the
-    /// tint lasts as long as the joint is pinned and a moment longer. Guidelines Part 2:
-    /// joint-limit indicators are in-world, on the links.
+    /// tint lasts as long as the joint is pinned and a moment longer. A limit the arm only
+    /// brushes while it is dragged or jogged raises no refusal (the router waits until it has
+    /// lasted, <see cref="InteractionRouter.SustainedRefusalSeconds"/>), so it is not tinted
+    /// either. Guidelines Part 2: joint-limit indicators are in-world, on the links.
     /// </summary>
     /// <remarks>
     /// One per robot, on the robot's root; it reacts only to refusals whose subject is under
@@ -23,7 +25,8 @@ namespace Erupt.Robot
     {
         [Tooltip("Found in the scene if empty.")]
         [SerializeField] private InteractionRouter router;
-        [SerializeField] private Color limitColor = new Color(1f, 0.12f, 0.1f, 1f);
+        [Tooltip("Magenta, as RViz shows a joint outside its bounds; red is a link in collision (LinkCollisionIndicator).")]
+        [SerializeField] private Color limitColor = new Color(1f, 0.1f, 0.85f, 1f);
         [Tooltip("Seconds the tint stays after the last refusal about the joint. Longer than the router's coalescing window, or the tint would blink during a drag.")]
         [SerializeField, Min(0f)] private float holdSeconds = 1f;
 

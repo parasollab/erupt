@@ -55,6 +55,9 @@ namespace Erupt.Interaction.Backends.Tests
             rig = uiGo.AddComponent<TierUiRig>();
             hapticsGo = new GameObject("haptics");
             haptics = hapticsGo.AddComponent<CollisionHaptics>();
+            // The haptics are off until the user switches them on, and their sliders take no
+            // press while they are off: these tests start from a user who has switched them on.
+            haptics.HapticsEnabled = true;
 
             yield return null;   // the component adds its section to the Settings tab
             yield return null;

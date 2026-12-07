@@ -31,6 +31,11 @@ namespace Erupt.Interaction
                  "A drag against a joint limit reports one every frame.")]
         [SerializeField, Min(0f)] private float refusalCoalesceSeconds = 0.5f;
 
+        [Tooltip("A refusal that is reported on every frame while its condition holds (a drag against a joint limit, " +
+                 "a target held out of reach) is raised only once it has been reported for this many seconds without a break. " +
+                 "A robot that only passes through a limit shows nothing. 0 = raise it at once.")]
+        [SerializeField, Min(0f)] private float sustainedRefusalSeconds = 0.75f;
+
         [Header("Diagnostics")]
         [SerializeField] private bool logRefusals = true;
 
@@ -38,6 +43,12 @@ namespace Erupt.Interaction
         private readonly Dictionary<string, OneEuroFilter> filters = new();
         // When each kind of refusal (code + subject) was last raised, in unscaled seconds.
         private readonly Dictionary<(RefusalCode code, int subject, string reason), float> refusalRaisedAt = new();
+        // The sustained refusals being reported now: since when without a break, and when last.
+        private readonly Dictionary<(RefusalCode code, int subject, string reason), (float since, float last)> sustainedReports = new();
+        private readonly List<(RefusalCode code, int subject, string reason)> staleReports = new();
+        // Reports of a sustained refusal further apart than this are two occasions, not one
+        // that lasted. Well above a frame, so a slow frame does not start the wait again.
+        private const float SustainedGapSeconds = 0.25f;
 
         public event Action<InteractionIntent> Select;
         public event Action<InteractionIntent> Deselect;
@@ -232,16 +243,30 @@ namespace Erupt.Interaction
         }
 
         /// <summary>
+        /// How long a refusal that is reported on every frame while its condition holds
+        /// (<see cref="InteractionRefusal.Sustained"/>) has to last before it is raised.
+        /// </summary>
+        public float SustainedRefusalSeconds
+        {
+            get => sustainedRefusalSeconds;
+            set => sustainedRefusalSeconds = Mathf.Max(0f, value);
+        }
+
+        /// <summary>
         /// Report an interaction that could not proceed. Guidelines Part 3: refusals carry a
         /// user-facing reason. Raises <see cref="Refused"/>, which the toast, the joint-limit
         /// tint and the controller pulse listen to. A repeat of a refusal with the same code and
         /// subject within <see cref="RefusalCoalesceSeconds"/> of the one last raised is
-        /// dropped, so a caller may report on every frame of a drag.
+        /// dropped, so a caller may report on every frame of a drag. A refusal marked
+        /// <see cref="InteractionRefusal.Sustained"/> is held back until it has been reported
+        /// without a break for <see cref="SustainedRefusalSeconds"/>: the user is told about a
+        /// joint limit they are stuck at, not about one the robot brushed on its way.
         /// </summary>
-        /// <returns>True when the refusal was raised, false when it was empty or coalesced.</returns>
+        /// <returns>True when the refusal was raised, false when it was empty, held back or coalesced.</returns>
         public bool ReportRefusal(InteractionRefusal refusal)
         {
             if (!refusal.IsRefused) return false;
+            if (refusal.Sustained && !HasLasted(refusal)) return false;
             if (IsRepeat(refusal)) return false;
             InteractionSampleBus.Publish(refusal);
             Refused?.Invoke(refusal);
@@ -249,14 +274,44 @@ namespace Erupt.Interaction
             return true;
         }
 
+        // Refusals without a code are told apart by their text.
+        private static (RefusalCode code, int subject, string reason) KeyOf(InteractionRefusal refusal) =>
+            (refusal.Code,
+             refusal.Subject != null ? refusal.Subject.GetInstanceID() : 0,
+             refusal.Code == RefusalCode.Unspecified ? refusal.Reason : null);
+
+        // Whether a sustained refusal has now been reported for long enough, without a break,
+        // to be raised. Notes this report either way.
+        private bool HasLasted(InteractionRefusal refusal)
+        {
+            if (sustainedRefusalSeconds <= 0f) return true;
+
+            var key = KeyOf(refusal);
+            float now = Time.unscaledTime;
+            if (sustainedReports.TryGetValue(key, out var report) && now - report.last <= SustainedGapSeconds)
+            {
+                sustainedReports[key] = (report.since, now);
+                return now - report.since >= sustainedRefusalSeconds;
+            }
+
+            if (sustainedReports.Count > 64) ForgetStaleReports(now);
+            sustainedReports[key] = (now, now);
+            return false;
+        }
+
+        private void ForgetStaleReports(float now)
+        {
+            staleReports.Clear();
+            foreach (var pair in sustainedReports)
+                if (now - pair.Value.last > SustainedGapSeconds) staleReports.Add(pair.Key);
+            foreach (var key in staleReports) sustainedReports.Remove(key);
+        }
+
         private bool IsRepeat(InteractionRefusal refusal)
         {
             if (refusalCoalesceSeconds <= 0f) return false;
 
-            // Refusals without a code are told apart by their text.
-            var key = (refusal.Code,
-                       refusal.Subject != null ? refusal.Subject.GetInstanceID() : 0,
-                       refusal.Code == RefusalCode.Unspecified ? refusal.Reason : null);
+            var key = KeyOf(refusal);
             float now = Time.unscaledTime;
             if (refusalRaisedAt.TryGetValue(key, out float raisedAt) && now - raisedAt < refusalCoalesceSeconds)
                 return true;

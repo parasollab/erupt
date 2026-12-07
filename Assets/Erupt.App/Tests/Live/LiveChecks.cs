@@ -820,6 +820,70 @@ namespace Erupt.App.Live.Tests
             AssertNoExceptions();
         }
 
+        /// <summary>
+        /// The links MoveIt finds in collision are shown on the robot: clear at the initial pose,
+        /// red on the links an obstacle is put around, clear again when it is taken away. What
+        /// is asserted is what the robot's own move_group answers on check_state_validity.
+        /// </summary>
+        protected static IEnumerator AssertLinksInCollisionAreShown(RobotInstance robot)
+        {
+            MoveItRobotSession session = MoveIt.SessionFor(robot);
+            StateCollisionMonitor collisions = session.Collisions;
+            Assert.IsTrue(MoveIt.ShowCollisions, "The scene's MoveIt plugin shows collisions.");
+            yield return MoveRosRobotTo(robot, robot.Profile.initialPose);
+            session.StopPreview();
+            yield return SyncFromRos(robot);
+            Transform frame = robot.PlanningFrame;
+
+            yield return LiveRos.Until(() => collisions.IsKnown && collisions.Colliding.Count == 0, 15f,
+                $"MoveIt of '{robot.Id}' to say the robot is clear at its initial pose (known: {collisions.IsKnown}, " +
+                $"colliding: {string.Join(", ", collisions.Colliding.Select(p => p != null ? p.name : "?"))})");
+            Assert.AreEqual(0, collisions.Indicator.ActiveCount, "A robot that is clear has no red link.");
+
+            // A box around the hand.
+            Vector3 tip = robot.Model.EndEffector.position;
+            Vector3 inFrame = frame.InverseTransformPoint(tip);
+            GameObject box = AddShape(PrimitiveType.Cube, frame, new Vector3(inFrame.x, inFrame.z, inFrame.y),
+                Quaternion.identity, Vector3.one * 0.10f);
+            string boxId = IdOf(box);
+            yield return AssertInPlanningScene(robot, box, boxId);
+
+            yield return LiveRos.Until(() => collisions.Colliding.Count > 0, 15f,
+                $"MoveIt of '{robot.Id}' to report the links inside '{boxId}' in collision");
+            string[] names = collisions.Colliding.Select(p => p.name).ToArray();
+            Debug.Log($"[live] '{robot.Id}' in collision with a box around its hand: {string.Join(", ", names)}");
+            Assert.IsTrue(collisions.IsKnown);
+            foreach (Transform part in collisions.Colliding)
+            {
+                Assert.IsTrue(part.IsChildOf(robot.transform), $"'{part.name}' is a link of '{robot.Id}'.");
+                Assert.IsTrue(collisions.Indicator.IsIndicating(part), $"'{part.name}' is tinted.");
+            }
+            Renderer[] red = robot.GetComponentsInChildren<Renderer>()
+                .Where(r => RendererTint.Has(r, RendererTint.Layer.Collision)).ToArray();
+            Assert.IsNotEmpty(red, "Something of the robot is drawn red.");
+            foreach (RobotInstance other in Robots.Where(r => !ReferenceEquals(r, robot)))
+                Debug.Log($"[live] meanwhile '{other.Id}' reports {MoveIt.SessionFor(other).Collisions.Colliding.Count} part(s) in collision.");
+
+            // The arm is dragged out of the box: the red goes with it.
+            yield return DragEndEffector(robot, tip + robot.transform.TransformVector(new Vector3(0f, 0.30f, 0f)), 0.05f);
+            yield return LiveRos.Until(() => collisions.IsKnown && collisions.Colliding.Count == 0 && collisions.Indicator.ActiveCount == 0, 15f,
+                $"'{robot.Id}' to be clear once it is dragged out of the box (colliding: {string.Join(", ", collisions.Colliding.Select(p => p != null ? p.name : "?"))})");
+
+            // And back into it: the robot stands still afterwards, and so does the display.
+            yield return DragEndEffector(robot, tip, 0.02f);
+            yield return LiveRos.Until(() => collisions.Colliding.Count > 0, 15f, $"'{robot.Id}' to be in collision again, back in the box");
+
+            // The box is taken away while the robot stands still.
+            DeleteWithVerb(box);
+            yield return AssertNotInPlanningScene(robot, boxId);
+            yield return LiveRos.Until(() => collisions.IsKnown && collisions.Colliding.Count == 0 && collisions.Indicator.ActiveCount == 0, 15f,
+                $"'{robot.Id}' to be clear once the box is gone");
+            Assert.IsEmpty(robot.GetComponentsInChildren<Renderer>().Where(r => RendererTint.Has(r, RendererTint.Layer.Collision)).ToArray());
+
+            yield return SyncFromRos(robot);
+            AssertNoExceptions();
+        }
+
         // Plays the plan's waypoints on the robot and reports the first one where a link's centre
         // line is inside the obstacle. The robot is put back where it was.
         private static string FirstWaypointInside(RobotInstance robot, PlanResult plan, Collider obstacle)

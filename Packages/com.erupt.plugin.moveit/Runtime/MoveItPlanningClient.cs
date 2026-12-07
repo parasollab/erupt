@@ -30,6 +30,10 @@ namespace Erupt.Plugins.MoveIt
         [Tooltip("Optional: mirror DisplayTrajectory messages onto the robot.")]
         public string displayTrajectoryTopic = "";
 
+        [Tooltip("MoveIt's state validity service: asked which links of the robot, posed as it is in Unity, are in collision, " +
+                 "so they can be shown on the robot. Empty = links in collision are not shown.")]
+        public string stateValidityServiceName = "check_state_validity";
+
         [Header("Gripper")]
         [Tooltip("MoveIt's trajectory execution action. The gripper verb sends the gripper's open or closed position there, so MoveIt " +
                  "drives whichever controller the gripper has. Empty = the verb only moves the gripper shown in Unity.")]
@@ -186,6 +190,8 @@ namespace Erupt.Plugins.MoveIt
             ros.Subscribe<JointStateMsg>(jointStateTopic, OnJointState);
             ros.RegisterRosService<GetMotionPlanRequest, GetMotionPlanResponse>(settings.motionPlanServiceName);
             ros.RegisterRosService<QueryPlannerInterfacesRequest, QueryPlannerInterfacesResponse>(settings.plannerQueryServiceName);
+            if (CanCheckStates)
+                ros.RegisterRosService<GetStateValidityRequest, GetStateValidityResponse>(settings.stateValidityServiceName);
             if (!string.IsNullOrEmpty(settings.displayTrajectoryTopic))
             {
                 displayHandler = OnDisplayTrajectory;
@@ -366,6 +372,37 @@ namespace Erupt.Plugins.MoveIt
                 },
                 multi_dof_joint_state = new MultiDOFJointStateMsg()
             };
+        }
+
+        /// <summary>False when the settings name no state validity service: MoveIt cannot be asked about a state.</summary>
+        public bool CanCheckStates => !string.IsNullOrEmpty(settings.stateValidityServiceName);
+
+        /// <summary>
+        /// Ask this robot's MoveIt whether a robot state is valid in its planning scene, and
+        /// what touches what when it is not (<c>check_state_validity</c>, for the whole robot
+        /// and not one planning group, so the gripper counts). The state is laid over the one
+        /// MoveIt holds, so whatever the robot carries there is checked with it. Returns false
+        /// when nothing was sent (no service named, ROS away). The answer may never come (the
+        /// endpoint drops a request for a service that is not up without a word), and a request
+        /// it could not deliver comes back empty: not valid, and no contacts.
+        /// </summary>
+        public bool CheckState(RobotStateMsg state, Action<GetStateValidityResponse> done)
+        {
+            if (state == null || !CanCheckStates || !IsOnline) return false;
+            Connect();
+            // A state that is not a diff replaces MoveIt's, attached bodies included.
+            state.is_diff = true;
+            try
+            {
+                ros.SendServiceMessage(settings.stateValidityServiceName,
+                    new GetStateValidityRequest(state, "", new ConstraintsMsg()), done);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[MoveItPlanningClient] State validity request failed: {e.Message}");
+                return false;
+            }
         }
 
         /// <summary>

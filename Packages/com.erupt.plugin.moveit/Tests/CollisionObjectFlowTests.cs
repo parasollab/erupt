@@ -190,7 +190,7 @@ namespace Erupt.Ros.Tests
                     new[] { ns + "/joint_states", ns + "/collision_objects_ros", ns + "/attached_collision_objects_ros" },
                     contextBus.Subscriptions);
                 CollectionAssert.AreEquivalent(
-                    new[] { ns + "/plan_kinematic_path", ns + "/query_planner_interface", ns + "/get_planning_scene" },
+                    new[] { ns + "/plan_kinematic_path", ns + "/query_planner_interface", ns + "/check_state_validity", ns + "/get_planning_scene" },
                     contextBus.RegisteredServices);
                 CollectionAssert.AreEquivalent(
                     new[] { ns + "/arm_controller/joint_trajectory", ns + "/collision_object" },
