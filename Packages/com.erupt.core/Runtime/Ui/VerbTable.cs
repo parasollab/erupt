@@ -15,8 +15,8 @@ namespace Erupt.Ui
     /// leave pending and unbound verbs out unless the rig is told to show them
     /// (<c>TierUiRig.ShowUnimplementedVerbs</c>); the entries stay here either way.
     ///
-    /// Three verbs are marked <see cref="VerbOrigin.EruptAddition"/>: snap to surface,
-    /// duplicate, and preview. They are existing ERUPT functionality with no row in
+    /// Four verbs are marked <see cref="VerbOrigin.EruptAddition"/>: snap to surface,
+    /// duplicate, preview, and reset pose. They are ERUPT functionality with no row in
     /// Part 2's table. They are kept rather than dropped, and marked rather than
     /// smuggled in, so the divergence from the guidelines stays visible.
     /// </remarks>
@@ -52,7 +52,8 @@ namespace Erupt.Ui
             {
                 Available("set-goal",      "Set Goal"),
                 Available("gripper",       "Open/Close Gripper"),
-                Pending  ("preview-grasp", "Preview Grasp")
+                Pending  ("preview-grasp", "Preview Grasp"),
+                Extra    ("reset-pose",    "Reset Pose")
             },
 
             [SelectionKind.Trajectory] = new[]

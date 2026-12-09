@@ -124,6 +124,16 @@ namespace Erupt.Plugins.Tests
 
         protected override void BuildSettingsTab(RectTransform content) => TabBuilds++;
 
+        /// <summary>A planner whose plans are not the user's to delete one at a time.</summary>
+        public bool KeepsItsPlans;
+        public override bool CanDiscard(PlanResult plan) => !KeepsItsPlans;
+        /// <summary>The plan whose preview keeps playing until it is stopped; null for none.</summary>
+        public PlanResult Looping;
+        public override bool IsPreviewPlaying(PlanResult plan) => plan != null && ReferenceEquals(plan, Looping);
+        /// <summary>The preview speeds this planner was handed, in order.</summary>
+        public readonly List<float> PreviewSpeeds = new();
+        protected override void OnPreviewSpeedChanged(float speed) => PreviewSpeeds.Add(speed);
+
         /// <summary>Drop one robot's plans, as a planner does when that robot's task is reset.</summary>
         public void ClearPlansOf(RobotInstance robot) => ClearResults(robot);
 

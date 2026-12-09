@@ -43,6 +43,33 @@ namespace Erupt.Ui.Tests
             Assert.Throws<InvalidOperationException>(() => registry.Register(SelectionKind.Trajectory, "scrub-fast", "Scrub", "y"));
         }
 
+        // A plan's row: what plays it, then how fast, then Delete, which stays last whichever
+        // of them is registered first, so that it never stands where another button stood.
+        [Test]
+        public void OnAPlan_TheSpeedAndDeleteStandLast_WhateverTheOrderOfRegistration()
+        {
+            var registry = VerbRegistry.FromTable();
+            float speed = 1f;
+            registry.Register(SelectionKind.Trajectory, "delete-plan", "Delete", "moveit");
+            Verb slider = registry.RegisterSlider(SelectionKind.Trajectory, "preview-speed", "Speed",
+                new VerbSlider(0.1f, 2f, () => speed, v => speed = v, 0.1f), "moveit");
+            registry.Register(SelectionKind.Trajectory, "stop-preview", "Stop Preview", "moveit");
+
+            CollectionAssert.AreEqual(new[] { "execute", "preview", "stop-preview", "preview-speed", "delete-plan" },
+                registry.AvailableFor(SelectionKind.Trajectory).Select(v => v.Id).ToArray());
+
+            Assert.IsTrue(slider.IsSlider);
+            Assert.AreEqual(VerbOrigin.Plugin, slider.Origin);
+            Assert.IsFalse(registry.For(SelectionKind.Trajectory).First(v => v.Id == "delete-plan").IsSlider);
+            Assert.Throws<ArgumentNullException>(() => registry.RegisterSlider(SelectionKind.Trajectory, "other", "Other", null, "moveit"));
+            Assert.Throws<InvalidOperationException>(() => registry.RegisterSlider(SelectionKind.Trajectory, "preview-speed", "Speed",
+                new VerbSlider(0f, 1f, () => 0f, _ => { }), "mtc"));
+
+            // It goes with its plugin like any other verb.
+            Assert.AreEqual(3, registry.RemoveAllFrom("moveit"));
+            Assert.IsFalse(registry.Contains(SelectionKind.Trajectory, "preview-speed"));
+        }
+
         [Test]
         public void Register_RefusesNoneKind()
         {

@@ -7,8 +7,9 @@ using Erupt.Ui;
 namespace Erupt.UiBindings
 {
     /// <summary>
-    /// Tier 3 "Scene" tab: creates a Cube, Sphere or Cylinder obstacle. The three buttons
-    /// are always available.
+    /// Tier 3 "Scene" tab: creates a Cube, Sphere or Cylinder obstacle, and takes away again
+    /// every obstacle the user added (<b>Clear Objects</b>). The three Add buttons are always
+    /// available; Clear Objects is while there is something to clear.
     /// </summary>
     /// <remarks>
     /// Deviation from the design guidelines: creation is meant to be an in-world placement
@@ -36,6 +37,13 @@ namespace Erupt.UiBindings
 
         /// <summary>The texts on the tab's buttons.</summary>
         public const string AddCubeLabel = "Add Cube", AddSphereLabel = "Add Sphere", AddCylinderLabel = "Add Cylinder";
+        public const string ClearLabel = "Clear Objects";
+
+        private UnityEngine.UI.Button clearButton;
+        private EnvironmentRegistry watched;
+
+        /// <summary>The <b>Clear Objects</b> button; null until the tab is built.</summary>
+        public UnityEngine.UI.Button ClearButton => clearButton;
 
         public PanelTab Tab => tab;
         public int InteractiveElementCount => tab != null ? UiBuilder.CountInteractive(tab.Content) : 0;
@@ -49,6 +57,36 @@ namespace Erupt.UiBindings
 
             tab = rig.AddTab(TabId, "Scene", Build);
             tab.Order = 0; // core's own tab stands first
+
+            // Clear Objects can be pressed while there is something the user added.
+            watched = registry;
+            if (watched != null)
+            {
+                watched.Added += OnObjectsChanged;
+                watched.Removed += OnObjectsChanged;
+                watched.Attached += OnObjectsChanged;
+                watched.Detached += OnObjectsChanged;
+            }
+            RefreshClear();
+        }
+
+        private void OnDestroy()
+        {
+            if (watched == null) return;
+            watched.Added -= OnObjectsChanged;
+            watched.Removed -= OnObjectsChanged;
+            watched.Attached -= OnObjectsChanged;
+            watched.Detached -= OnObjectsChanged;
+            watched = null;
+        }
+
+        private void OnObjectsChanged(EnvironmentObject _) => RefreshClear();
+        private void OnObjectsChanged(EnvironmentObject _, RemovalOrigin __) => RefreshClear();
+        private void OnObjectsChanged(EnvironmentObject _, Transform __) => RefreshClear();
+
+        private void RefreshClear()
+        {
+            if (clearButton != null) UiBuilder.SetInteractable(clearButton, ClearObstaclesCommand.Targets(registry).Count > 0);
         }
 
         private void Build(RectTransform content)
@@ -60,6 +98,32 @@ namespace Erupt.UiBindings
             UiBuilder.CreateButton("Cube", t, AddCubeLabel, size, () => Add(PrimitiveType.Cube));
             UiBuilder.CreateButton("Sphere", t, AddSphereLabel, size, () => Add(PrimitiveType.Sphere));
             UiBuilder.CreateButton("Cylinder", t, AddCylinderLabel, size, () => Add(PrimitiveType.Cylinder));
+            clearButton = UiBuilder.CreateButton("Clear", t, ClearLabel, size, () => ClearAdded());
+            RefreshClear();
+        }
+
+        /// <summary>
+        /// Remove every obstacle the user added while using the app: the shapes from this tab
+        /// and the duplicates. One step on the undo stack, which brings them all back. What
+        /// the scene came with, what was mirrored from a planner and what a robot is carrying
+        /// stay.
+        /// </summary>
+        /// <returns>How many obstacles were removed.</returns>
+        public int ClearAdded()
+        {
+            var targets = ClearObstaclesCommand.Targets(registry);
+            if (targets.Count == 0) return 0;
+
+            // A selected obstacle wears the highlight's material; let go of it before it is
+            // recorded, as Delete on its own menu does.
+            GameObject selected = selection != null ? selection.Current?.GameObject : null;
+            if (selected != null && targets.Contains(selected)) selection.ClearSelection();
+
+            var command = new ClearObstaclesCommand(registry);
+            UndoStack undo = rig != null ? rig.UndoStack : null;
+            if (undo != null) undo.Do(command); else command.Execute();
+            RefreshClear();
+            return command.Count;
         }
 
         // Every shape used to land on the same point, so the second one sat inside the first
@@ -129,7 +193,8 @@ namespace Erupt.UiBindings
                 Position = position,
                 Rotation = Quaternion.identity,
                 Scale = DefaultScaleFor(type, defaultSize),
-                Material = shapeMaterial
+                Material = shapeMaterial,
+                AddedByUser = true
             }, registry);
 
             UndoStack undo = rig != null ? rig.UndoStack : null;

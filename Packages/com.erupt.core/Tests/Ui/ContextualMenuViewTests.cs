@@ -185,6 +185,56 @@ namespace Erupt.Ui.Tests
                 "The menu must clear the object rather than sit inside it.");
         }
 
+        // An entry that is a value to set is a slider among the buttons: it shows the value,
+        // moving it sets the value, and it counts as one interactive element.
+        [UnityTest]
+        public IEnumerator AnEntryThatIsAValue_IsDrawnAsASlider_AndMovingItSetsTheValue()
+        {
+            yield return null;
+            view.Model.ListsUnavailableVerbs = false;
+            float size = 0.4f;
+            view.Model.Registry.RegisterSlider(SelectionKind.Obstacle, "size", "Size",
+                new VerbSlider(0f, 1f, () => size, v => size = v, 0.1f, v => $"{Mathf.RoundToInt(v * 100f)} %"), "test");
+            view.Bind("delete", _ => { });
+            selection.Select(MakeObstacle());
+            yield return null;
+
+            Slider slider = view.SliderFor("size");
+            Assert.IsNotNull(slider, "The entry is on the menu, as a slider.");
+            Assert.IsNull(view.ButtonFor("size"));
+            Assert.AreEqual(0.4f, slider.value, 1e-5f, "It shows the value as it is.");
+            StringAssert.Contains("Size: 40 %", slider.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            Assert.AreEqual(2, view.InteractiveElementCount, "Delete and the slider.");
+            Assert.IsTrue(view.Model.CanInvoke(view.Model.Verbs.First(v => v.Id == "size")), "A slider needs no handler bound.");
+
+            slider.value = 0.72f;
+            Assert.AreEqual(0.7f, size, 1e-5f, "Moving it sets the value, in the slider's steps.");
+            Assert.IsTrue(view.Model.Invoke("size").IsRefused, "There is nothing to press on a value.");
+
+            // The menu is as tall as its header, its button and its slider.
+            float height = view.Canvas.GetComponent<RectTransform>().sizeDelta.y;
+            Assert.AreEqual(36f + 2f * (64f + 6f), height, 0.5f);
+        }
+
+        // Whoever stands a widget round the selection that reaches above it lifts the menu clear.
+        [UnityTest]
+        public IEnumerator ExtraHeight_LiftsTheMenuAboveAWidgetRoundTheSelection()
+        {
+            yield return null;
+            selection.Select(MakeObstacle());
+            yield return null;
+            yield return null;
+            float before = view.Canvas.transform.position.y;
+
+            view.ExtraHeight = 0.25f;
+            yield return null;
+            Assert.AreEqual(before + 0.25f, view.Canvas.transform.position.y, 1e-3f);
+
+            view.ExtraHeight = 0f;
+            yield return null;
+            Assert.AreEqual(before, view.Canvas.transform.position.y, 1e-3f);
+        }
+
         // The menu is as tall as its header and buttons and stands on its lower edge above
         // the object: neither it nor the collider that takes presses for it hangs over the
         // object, which can still be pointed at.

@@ -147,6 +147,7 @@ namespace Erupt.Plugins.MoveIt
             StopPreview();
 
             RobotGhosts ghosts = Ghosts;
+            if (ghosts != null) ghosts.PreviewSpeed = PlanningPlugin.PreviewSpeed;
             if (ghosts != null && ghosts.PlayPreview(plan.Trajectory))
             {
                 previewOnGhost = true;
@@ -156,6 +157,7 @@ namespace Erupt.Plugins.MoveIt
                 JointTrajectoryPlayer player = Player;
                 if (player == null) return false;
                 previewOnGhost = false;
+                player.Speed = PlanningPlugin.PreviewSpeed;
                 player.RestartReplay(plan.Trajectory);
             }
             IsPreviewing = true;
@@ -177,9 +179,24 @@ namespace Erupt.Plugins.MoveIt
             else
             {
                 JointTrajectoryPlayer player = Player;
-                if (player != null) player.StopReplay();
+                if (player != null)
+                {
+                    player.StopReplay();
+                    // The robot's own player is not only the preview's: it goes back to plain timing.
+                    player.Speed = 1f;
+                }
             }
             PreviewChanged?.Invoke();
+        }
+
+        /// <summary>The preview speed changed (<see cref="PlanningPlugin.PreviewSpeed"/>): the preview that is playing follows.</summary>
+        internal void ApplyPreviewSpeed(float speed)
+        {
+            RobotGhosts ghosts = Ghosts;
+            if (ghosts != null) ghosts.PreviewSpeed = speed;
+            if (!IsPreviewing || previewOnGhost) return;
+            JointTrajectoryPlayer player = Player;
+            if (player != null) player.Speed = speed;
         }
 
         // A handle closer than this to the goal's end effector is lifted clear of it.

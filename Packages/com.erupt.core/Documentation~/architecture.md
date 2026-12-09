@@ -64,7 +64,8 @@ gripper verb) · `SelectionService` (the one selection) · `SelectionHighlighter
 `SelectionRouterBinding` (router select → selection) · `InteractionRouter` (with the
 `RobotIntentDispatcher` the robots add to it) ·
 `EnvironmentRegistry` (the mirror; `worldOrigin`) · `TierUiRig` (tiers 1–3, the `IUiHost`; it
-also creates the `RefusalToast`) · `ObstacleVerbBindings` · `ObstacleDragBinding` ·
+also creates the `RefusalToast`) · `ObstacleVerbBindings` · `ObstacleDragBinding` (which adds
+`ObstacleGizmoBinding`, the arrows and rings round the selected obstacle, when it starts) ·
 `ScenePlacementTab` · `XrUiRaycastInstaller` (OpenXR) · `DesktopMouseBackend` and
 `DesktopControls` (Desktop).
 
@@ -87,10 +88,53 @@ that is there whenever it can work. See the design guidelines, *No modes*.
   moved with nothing over it. The menu stays the way the user left it from one selection to
   the next, and is open again when the app starts. No selection, or a selection with nothing
   to offer, has neither menu nor tab.
+  An entry of a row may be a value to set instead of an action (`Verb.Slider`, a
+  `VerbSlider` with its range, step, getter and setter, added with
+  `VerbRegistry.RegisterSlider`): the menu draws it as a `UiBuilder` slider in the place of
+  a button (`ContextualMenuView.SliderFor`), it needs no handler, and it counts as one
+  interactive element. The preview speed on a plan's menu is the one there is. Rows that
+  are added to while the app runs keep an order (`VerbRegistry`): the planning steps lead
+  the end effector's row, and on a plan the speed and then **Delete** stand last, so that
+  **Delete** never takes the place of a button the user was aiming at.
+  `ContextualMenuView.ExtraHeight` lifts the menu above a widget that stands round the
+  selection (the arrows and rings on an obstacle set it).
 - **Tier 3** (`TabbedPanelView`) is one panel with tabs, in a fixed order (`PanelTab.Order`):
   Scene 0, MoveIt 10, MTC 20, Demonstrations 30, AR 40, Settings 1000. A tab's title is drawn
   smaller when the strip gets crowded. `IUiHost.RemoveTab` takes a tab away again, and a
   plugin does so when it is unregistered.
+- **The Scene tab** (`ScenePlacementTab`) adds a cube, a sphere or a cylinder, and **Clear
+  Objects** takes away again every obstacle the user added while using the app
+  (`EnvironmentObject.AddedByUser`: the shapes from the tab and the duplicates; the mark
+  stays with an object through a delete that is undone). What the scene came with, what a
+  planner's scene put there and what a robot is carrying stay. It is one
+  `ClearObstaclesCommand` on the undo stack, made of the commands that delete one obstacle,
+  and the button is greyed out while there is nothing to clear.
+- **Carrying a menu** (`PanelMover`, Erupt.Ui; `UiBuilder.MakeMovable(canvas, titleBar, grip)`).
+  A menu that has come up where something hides it is carried somewhere else by its title
+  bar: the header of a tier 2 menu and of the resize panel (marked with six dots,
+  `UiBuilder.CreateGrip`), and a bar along the top of the tier 3 panel
+  (`UiBuilder.CreateGripBar`; the canvas is that much taller than the panel's own size, so
+  the tabs keep their room). It is the router's drag intent (grip, held pinch, right mouse
+  button); a press is still a press. Only the title bar takes hold, and not where a control
+  stands in it (**Hide**): a tracked hand presses and drags with the same pinch, so a panel
+  that could be taken anywhere would move with its sliders. The mover asks the router what
+  the ray met first (`RaycastIncludingUi`), so a menu behind something is not taken.
+  - A panel its owner places every frame (`ContextualMenuView.Mover`,
+    `ObstacleResizeWidget.Mover`) is placed through `PanelMover.Place(defaultPosition)`,
+    which adds how far the user has carried it (`Offset`, a world vector): the menu still
+    follows its object, and the view-specific steps (size for a far menu, bringing it in
+    front of what hides it) are applied after. A new selection resets it; the resize panel
+    is built anew each time it opens.
+  - The tier 3 panel is put somewhere once and stays, so its mover moves its transform
+    (`Carry`). It goes as if fixed to the pointer and turns by as much as the pointer has
+    turned to the side, so it keeps facing a user who swings it round them
+    (`TurnsWithViewer`); the desktop controls switch that off, because a panel turned
+    towards the eye is drawn skewed on a flat view. The next summon places it in front of
+    the user again.
+  - `PanelMover.AnyDragging` (and `AnyDraggingChanged`): while a menu is carried,
+    `SelectableGrabController` keeps its object from being grabbed, because a controller's
+    grip also grabs through XRI, whose ray passes through a menu to what is behind it. The
+    marks on the title bar are drawn bright while a pointer is on it or it is carried (`IsLit`).
 - **The Settings tab** (`SettingsTab`, `TierUiRig.Settings`) is made of sections that
   components contribute (`AddSection(id, build)`), and exists only while it has one. The
   collision haptics add theirs (below), so a scene without that component has no such
@@ -106,6 +150,16 @@ that is there whenever it can work. See the design guidelines, *No modes*.
   closing the panel all put it away. **Connect** checks the entry (`RosAddress.TryParseIPv4`;
   an entry that is no address is a refusal on the router), saves it and calls
   `IRosEndpoint.ConnectTo`.
+- **Text of unknown length** (the name of an object, a planner's name, a message from the
+  ROS side) is kept inside its label by `UiBuilder.FitText`: drawn at the largest size at
+  which it fits, down to 12, and cut short with an ellipsis only after that. Where the label
+  has a height of its own (a menu's header, the resize panel's header, a button's plate) the
+  text may also go onto a second line (`wraps`), which keeps a long name readable.
+  `UiBuilder.Breakable` gives a name invisible places to break after its underscores and
+  slashes, so that `Workbench_Combined_low_1` goes onto the next line between its parts
+  (`Unbroken` gives the name back). The headers of the tier 2 menu and of the resize panel,
+  the tier 2 buttons, cycle buttons and any button whose text is set with `SetButtonText`
+  are fitted; so are the status lines of the MoveIt, MTC and rollout tabs.
 - **Controls** are built in code by `UiBuilder`: buttons, cycles, toggles, and
   `CreateSlider`, a uGUI `Slider` on one plate that shows "label: value", moves in steps
   when asked and counts as one interactive element. Being uGUI, it is worked by whatever the
@@ -148,6 +202,55 @@ The quick start is: open a scene, press Play in the editor, plan a motion with t
   raises no `Select`. Obstacles are XR grab interactables, which a mouse has no interactor
   for; `ObstacleDragBinding` applies the router's drag to the selected obstacle and yields
   to XRI the moment an interactor holds it.
+
+### The arrows and rings round an obstacle
+
+The selected obstacle has an arrow at both ends of each of its own axes and a ring across
+each axis, as RViz draws them on an interactive marker (`ObstacleGizmo`, an `IWorldWidget`
+registered with the tier UI; `ObstacleGizmoBinding` on the root shows it and works it). A
+drag of an arrow moves the obstacle along that axis and nowhere else; a drag of a ring turns
+it about that axis, about the middle of the object. It is the router's drag intent, so the
+grip of a controller, a held pinch and the right mouse button all work it, and it is how an
+obstacle is turned with the mouse.
+
+- **Which obstacle.** The rule of the grab: the selection, while its grab interactable is
+  enabled (not while a robot carries it). The widget is placed every frame from the object's
+  own box (`ObstacleGizmo.Measure`: its mesh's bounds in its own axes, or what its children
+  cover), so it follows the object however it is moved and grows with it. The rings clear
+  the box whichever axis they go round, and are never smaller than 8 cm.
+- **The handles are trigger colliders on the UI layer.** Triggers push nothing. On the UI
+  layer, the router never returns them as a world target: a press on a handle selects
+  nothing and deselects nothing, and a drag that starts on one is nobody else's (the robots'
+  dispatcher and the free drag ignore a drag with no target). The binding asks the router
+  what the ray met first, UI included (`InteractionRouter.RaycastIncludingUi`), so a handle
+  behind the object, behind a menu or behind a robot is not caught.
+- **The obstacle comes first.** The rings go all the way round, so from anywhere part of
+  each crosses in front of the obstacle; were those parts handles, a grab of the obstacle
+  would turn it as often as not. A handle is caught (and lit) only where it is seen clear of
+  the obstacle. Where the ray goes on to meet the obstacle, the drag is the obstacle's own,
+  as before: XRI grabs it through the handle, and for a source without an interactor the
+  binding hands the drag to `ObstacleDragBinding.BeginDragOn` (the handle stopped the
+  router's ray, so the free drag did not see the obstacle). A press through a handle on
+  something else behind it is still stopped by the handle, like a press on a menu.
+- **What a drag means.** An arrow: the place on the axis nearest to the pointer's ray
+  (`ObstacleGizmo.TryAlong`), relative to where the drag began. A ring: the angle round the
+  axis between where the first ray and the present ray cross the ring's plane (`TryAngle`);
+  a ring seen edge-on, where that crossing means nothing, is turned by the distance pulled
+  along its tangent where it was caught. A ray that runs nearly along an arrow says nothing
+  and moves nothing.
+- **With XRI.** A controller's grip also grabs through XRI, whose ray passes through
+  triggers to the obstacle behind a handle. While a handle is dragged the obstacle's grab is
+  suspended (`SelectableGrabController.SetSuspended`, separate from the lock a carrying robot
+  sets), so one squeeze does one thing.
+- **Undo, and the menu.** A drag is one `TransformObstacleCommand` on the undo stack ("Move
+  …", "Turn …"). The tier 2 menu is lifted to stand above the arrows
+  (`ContextualMenuView.ExtraHeight`).
+- The colours are RViz's by ROS axis: red x, green y, blue z; in a planning frame ROS
+  (x, y, z) is Unity (x, z, y), so the blue axis points up on an object that stands upright.
+- While the obstacle's resize panel is open (`ObstacleResizeWidget.IsOpen`) the arrows and
+  rings are put away, because the panel stands beside the obstacle where they would cut
+  through it; the menu keeps its lift meanwhile, so it does not move under the pointer.
+- `showHandles` on `ObstacleDragBinding` switches them off.
 
 On the XR rig (`KitchenFR3`): an `XriControllerBackend` under each controller, an
 `OpenXrHandBackend` per hand under the Camera Offset, and `WristAnchor`, which keeps the tier 1
@@ -427,6 +530,22 @@ No path moves a joint past its limits, and there is one reason for that:
   `MtcSolutionPlayer`). Without that the mirror and the user would write the joints in turn.
   A plan that does not come (MoveIt refused, start or goal missing, ROS away) is a refusal on
   the router (`RefusalCode.PlanFailed` / `PlannerUnavailable`) with MoveIt's error in words.
+- **A plan thrown away**: **Delete** on a plan's menu calls `PlanningPlugin.Discard(plan)` on
+  the planner that made it: the plan's preview stops if it is the one playing, its handle
+  goes (and the selection with it), the plan before it is the robot's last plan again, and
+  `PlanDiscarded` is raised. The start and the goal stay; nothing is sent to ROS, so a plan
+  that is being executed runs to its end. A planner whose plans are not the user's to delete
+  one at a time says so (`CanDiscard`): the MTC plugin's solutions go with their task and
+  have no **Delete**.
+- **Preview speed**: `PlanningPlugin.PreviewSpeed` is how fast plan previews play, as a
+  factor of the plan's own timing (0.1 to 2 in steps of 0.1; 1 until the user says
+  otherwise). The user sets it with the **Speed** slider on a plan's menu; it is one value
+  for every planner and robot, kept in `UserSettings`. A preview reads it when it starts and
+  each planner is handed a change (`OnPreviewSpeedChanged`) for the previews that are
+  playing: the MoveIt plugin passes it to `RobotGhosts.PreviewSpeed` (the copy's
+  `JointTrajectoryPlayer.Speed`) or to the robot's own player when the robot has no copy,
+  the MTC plugin to `MtcSolutionPlayer.PreviewSpeed`. It changes what is shown; a
+  demonstration replay and the motion of an execution are not affected.
 - **To a named pose** (MoveIt plugin): `MoveItPlugin.MoveToPose(robot, poseName, status)`
   sends a robot to a named pose of its profile (its `ready` pose, say). The plan starts where
   the ROS robot last reported itself (`MoveItPlanningClient.CaptureReportedState`), not where
@@ -437,6 +556,14 @@ No path moves a joint past its limits, and there is one reason for that:
   status and a refusal at the end effector; when the user takes the robot on its way the
   request ends as cancelled. One request per robot at a time (`IsMovingToPose`). The
   reference app's guide uses it to put the robot back when the demonstration is restarted.
+- **Reset pose**: the verb is core's, like the gripper's (`PluginHost.ResetPose`, bound once,
+  on the end effector's menu of a robot that names a pose to start in). The robot the
+  selection belongs to takes the pose it starts in (`RobotInstance.TryGetInitialPose`: what
+  its controller applies on start, the profile's initial pose). It is the robot in the
+  headset only: nothing is planned and nothing is sent to ROS, the joints are written through
+  the robot model like every other write, and a mirror of the ROS robot lets go as for a drag
+  (`TakeControl`). `ResetPoseCommand` puts it on the undo stack. To send the ROS robot
+  somewhere, plan to it, or use `MoveItPlugin.MoveToPose`.
 - **Gripper**: the gripper verb is core's and moves the robot model's fingers
   (`IRobotGripper`); the model announces the command (`GripperCommanded`), and the MoveIt
   plugin sends the profile's open or closed position of the gripper's driver joint to that

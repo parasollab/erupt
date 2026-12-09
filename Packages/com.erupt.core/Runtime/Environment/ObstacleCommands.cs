@@ -75,6 +75,58 @@ namespace Erupt.Obstacles
     }
 
     /// <summary>
+    /// Removing every obstacle the user added (<see cref="EnvironmentObject.AddedByUser"/>),
+    /// reversibly and as one step: undo brings them all back under their ids. What the scene
+    /// came with, what a planner's scene put there and what a robot is carrying stay.
+    /// </summary>
+    /// <remarks>
+    /// It is made of the commands that delete one obstacle, so each object goes and comes
+    /// back exactly as it does for <b>Delete</b> on its own menu. Clear the selection before
+    /// building it: a selected object wears the highlight's material, and that is what a
+    /// snapshot of it would keep.
+    /// </remarks>
+    public class ClearObstaclesCommand : IUndoableCommand
+    {
+        private readonly System.Collections.Generic.List<IUndoableCommand> deletions = new();
+
+        public ClearObstaclesCommand(EnvironmentRegistry registry)
+        {
+            foreach (GameObject obstacle in Targets(registry))
+            {
+                if (ObstacleFactory.TryGetPrimitive(obstacle, out PrimitiveType primitive))
+                    deletions.Add(new DeleteObstacleCommand(obstacle, primitive, registry));
+                else
+                    deletions.Add(new DeleteMeshObstacleCommand(obstacle, registry));
+            }
+        }
+
+        /// <summary>The obstacles a clear would remove now: added by the user, and not in a robot's hand.</summary>
+        public static System.Collections.Generic.List<GameObject> Targets(EnvironmentRegistry registry)
+        {
+            var targets = new System.Collections.Generic.List<GameObject>();
+            if (registry == null) return targets;
+            foreach (EnvironmentObject obj in registry.All)
+                if (obj != null && obj.AddedByUser && obj.AttachedTo == null) targets.Add(obj.gameObject);
+            return targets;
+        }
+
+        /// <summary>How many obstacles the command removes.</summary>
+        public int Count => deletions.Count;
+
+        public string Label => "Clear Objects";
+
+        public void Execute()
+        {
+            foreach (IUndoableCommand deletion in deletions) deletion.Execute();
+        }
+
+        public void Undo()
+        {
+            for (int i = deletions.Count - 1; i >= 0; i--) deletions[i].Undo();
+        }
+    }
+
+    /// <summary>
     /// A pose or scale change — move, scale or snap-to-surface.
     /// </summary>
     /// <remarks>

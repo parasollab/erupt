@@ -515,6 +515,80 @@ namespace Erupt.Plugins.MoveIt.Tests
         }
 
         [UnityTest]
+        public IEnumerator DeleteOnAPlan_StopsItsPreview_AndThePlanIsGone_WithItsStartAndGoalKept()
+        {
+            yield return Build();
+            RobotGhosts ghosts = GiveGhosts(left);
+            plugin.SetStartFromRobot(left);
+            plugin.SetGoalFromRobot(left);
+            PlanResult first = null, second = null;
+            plugin.RequestPlan(left, new PlanPreferences(), r => first = r);
+            plugin.RequestPlan(left, new PlanPreferences(), r => second = r);
+            TrajectorySelectable handle = plugin.Results.Single(r => r.Result == second);
+            Assert.IsTrue(plugin.IsPreviewPlaying(second));
+            CollectionAssert.AreEqual(new[] { "execute", PlanningPlugin.StopPreviewVerb, PlanningPlugin.PreviewSpeedVerb, PlanningPlugin.DeletePlanVerb },
+                PlanMenu(handle), "Delete is the last entry on a plan's menu.");
+            selection.Select(handle);
+
+            ui.Bound[PlanningPlugin.DeletePlanVerb](handle);
+
+            Assert.IsFalse(plugin.SessionFor(left).IsPreviewing, "Its preview stops.");
+            Assert.IsFalse(ghosts.IsPreviewPlaying);
+            CollectionAssert.AreEqual(new[] { first }, plugin.Results.Select(r => r.Result).ToArray(), "The other plan stays.");
+            Assert.AreSame(first, plugin.LastResultFor(left), "The plan before it is the robot's last plan again.");
+            Assert.IsTrue(plugin.SessionFor(left).HasStart && plugin.SessionFor(left).HasGoal, "The start and the goal are not touched.");
+            Assert.IsNotNull(ghosts.StartGhost);
+            Assert.IsNotNull(ghosts.GoalGhost);
+            Assert.IsEmpty(refusals);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(handle == null, "The handle is gone.");
+            Assert.IsNull(selection.Current, "And with it the selection, so the menu goes.");
+
+            ui.Bound[PlanningPlugin.DeletePlanVerb](plugin.Results.Single());
+            Assert.IsEmpty(plugin.Results);
+            Assert.IsNull(plugin.LastResultFor(left));
+            Assert.IsNull(plugin.LastResult);
+        }
+
+        [UnityTest]
+        public IEnumerator ThePreviewSpeed_ReachesThePreviewThatIsPlaying_OnTheCopyAndOnARobotWithoutOne()
+        {
+            IUserSettingsStore settings = UserSettings.Store;
+            UserSettings.Store = new MemoryUserSettingsStore();
+            try
+            {
+                yield return Build();
+                RobotGhosts ghosts = GiveGhosts(left);
+                PlanningPlugin.PreviewSpeed = 0.5f;
+
+                // left previews on its copy, right (no ghost prefab) on itself.
+                foreach (RobotInstance robot in new[] { left, right })
+                {
+                    plugin.SetStartFromRobot(robot);
+                    plugin.SetGoalFromRobot(robot);
+                    plugin.RequestPlan(robot, new PlanPreferences(), _ => { });
+                }
+                yield return null;
+                JointTrajectoryPlayer onCopy = ghosts.PreviewGhost.GetComponent<JointTrajectoryPlayer>();
+                Assert.AreEqual(0.5f, onCopy.Speed, 1e-6f, "A preview starts at the speed that is set.");
+                Assert.AreEqual(0.5f, right.TrajectoryPlayer.Speed, 1e-6f);
+
+                PlanningPlugin.PreviewSpeed = 0.2f;
+                Assert.AreEqual(0.2f, onCopy.Speed, 1e-6f, "A change reaches the preview that is playing.");
+                Assert.AreEqual(0.2f, right.TrajectoryPlayer.Speed, 1e-6f);
+                Assert.AreEqual(1f, third.TrajectoryPlayer != null ? third.TrajectoryPlayer.Speed : 1f, 1e-6f);
+
+                plugin.StopPreview(right);
+                Assert.AreEqual(1f, right.TrajectoryPlayer.Speed, 1e-6f, "The robot's own player goes back to plain timing with the preview.");
+            }
+            finally
+            {
+                UserSettings.Store = settings;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ARobotWithoutAGhostPrefab_PreviewsOnItself_AndGetsItsPoseBackWhenStopped()
         {
             yield return Build();
@@ -550,7 +624,7 @@ namespace Erupt.Plugins.MoveIt.Tests
         public IEnumerator TheEndEffectorMenu_ListsPlanningStepsBeforeGripperActions()
         {
             yield return Build();
-            CollectionAssert.AreEqual(new[] { "set-start", "set-goal", "plan", "gripper", "preview-grasp" },
+            CollectionAssert.AreEqual(new[] { "set-start", "set-goal", "plan", "gripper", "preview-grasp", "reset-pose" },
                 ui.Verbs.For(SelectionKind.EndEffector).Select(v => v.Id).ToArray(),
                 "The planning steps precede the gripper actions.");
         }

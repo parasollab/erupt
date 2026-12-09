@@ -40,7 +40,7 @@ keyboard work the same intents the controllers do.
 | Input | Does |
 |---|---|
 | Left click | selects what is under the pointer (an end effector's handle, a link, an obstacle, a plan's handle) and presses menu and panel buttons; a click on nothing clears the selection |
-| Right button held, drag | moves what it started on: the arm by its end-effector handle, a joint handle or a link; the selected obstacle |
+| Right button held, drag | moves what it started on: the arm by its end-effector handle, a joint handle or a link; the selected obstacle; an arrow or a ring of the selected obstacle (along that axis, or about it); a menu or the panel, by its title bar |
 | Scroll wheel while dragging | pushes the dragged point away or pulls it closer (5 cm a notch) |
 | Scroll wheel otherwise | turns the selected joint |
 | `Tab`, or a click on **Menu** in the bar | opens and closes the tier 3 panel, square in front of the camera |
@@ -71,9 +71,13 @@ the address can be changed with the mouse, a ray or a poke while the app runs. I
 between sessions and replaces the address set under **Robotics > ROS Settings** until that
 one changes.
 
-Not on the desktop: turning an obstacle (a drag moves it and keeps its orientation; Resize
-has its own − / + buttons, which the mouse presses), two-handed scaling, a second pointer
-(two arms cannot be dragged at once), hand tracking and haptics.
+A selected obstacle has arrows and rings round it (`ObstacleGizmo`): a drag of an arrow moves
+it along one of its axes, a drag of a ring turns it about one. A drag on the obstacle itself
+moves it freely and keeps its orientation; Resize has its own − / + buttons, which the mouse
+presses.
+
+Not on the desktop: two-handed scaling, a second pointer (two arms cannot be dragged at
+once), hand tracking and haptics.
 
 ## Layout
 
@@ -81,8 +85,8 @@ has its own − / + buttons, which the mouse presses), two-handed scaling, a sec
 Runtime/Interaction   Erupt.Interaction.Core (+ UserSettings; Backends/OpenXR incl. WristAnchor, CollisionHaptics; Backends/Desktop: DesktopMouseBackend, DesktopControls)
 Runtime/Ros           Erupt.Ros          IRosBus, RosBus, LiveRosBus, RosName, NamespacedRosBus, conversions; IRosEndpoint (where the bus connects, and ConnectTo), RosAddress
 Runtime/Robot         Erupt.Robot        RobotProfile, RobotInstance, RobotRegistry (any number of robots), DirectArticulationIKController, RobotInteractionController + RobotIntentDispatcher, trajectory replay, RobotGhosts
-Runtime/Environment   Erupt.Environment  EnvironmentRegistry/Object, obstacle factory + undoable commands, grab transformers
-Runtime/Ui            Erupt.Ui           tier UI building blocks (UiBuilder incl. the slider), VerbRegistry, IUiHost (TierUiRig), SettingsTab
+Runtime/Environment   Erupt.Environment  EnvironmentRegistry/Object, obstacle factory + undoable commands, grab transformers, the arrows and rings round the selected obstacle (ObstacleGizmo)
+Runtime/Ui            Erupt.Ui           tier UI building blocks (UiBuilder incl. the slider), VerbRegistry, IUiHost (TierUiRig), SettingsTab, PanelMover (a menu carried by its title bar)
 Runtime/Plugins       Erupt.Plugins      IEruptPlugin, PluginHost, IEruptContext, PlanningPlugin, DemonstrationPlugin; RosConnectionSection + RosEndpointSetting (the ROS address on the Settings tab)
 Editor                Erupt.Core.Editor  plugin generator and templates, Robot Setup (Editor/RobotSetup), RobotProfileCreator
 Editor/Setup          Erupt.Setup.Editor the offer to add missing packages, Project Setup, Collada materials for the project's render pipeline (references no other package)

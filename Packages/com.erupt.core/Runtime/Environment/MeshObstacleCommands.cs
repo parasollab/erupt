@@ -44,6 +44,7 @@ namespace Erupt.Obstacles
             var source = original.GetComponent<EnvironmentObject>();
             var env = spawned.GetComponent<EnvironmentObject>() ?? spawned.AddComponent<EnvironmentObject>();
             env.Initialize(id, EnvironmentOwner.Unity, source != null ? source.Primitive : null, mesh: true);
+            env.AddedByUser = true;     // a copy is the user's, whatever it is a copy of
             SelectableMarker.Ensure(spawned, SelectionKind.Obstacle);
             registry?.Register(env);
         }

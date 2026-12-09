@@ -54,6 +54,7 @@ namespace Erupt.Plugins.MoveIt
             planButton = UiBuilder.CreateButton("Plan", t, "Plan", ButtonSize, () => plugin.RequestPlan(Preferences, _ => { }));
             resetButton = UiBuilder.CreateButton("Reset", t, "Reset start/goal", ButtonSize, () => { plugin.ResetPlanningState(); Refresh(); });
             status = UiBuilder.CreateLabel("Status", t, "No start/goal set", 22f);
+            UiBuilder.FitText(status, sideMargin: 12f);   // MoveIt's own words for a failure can be long
 
             SeedFromSettings();
             Refresh();
@@ -61,6 +62,7 @@ namespace Erupt.Plugins.MoveIt
             onPlanProduced = _ => Refresh();
             onPlanFailed = m => { status.text = $"Planning failed: {m}"; };
             plugin.PlanProduced += onPlanProduced;
+            plugin.PlanDiscarded += onPlanProduced;
             plugin.PlanFailed += onPlanFailed;
             plugin.GoalChanged += Refresh;
             if (client != null) client.PlannersUpdated += OnPlanners;
@@ -88,6 +90,7 @@ namespace Erupt.Plugins.MoveIt
         {
             if (plugin == null) return;
             plugin.PlanProduced -= onPlanProduced;
+            plugin.PlanDiscarded -= onPlanProduced;
             plugin.PlanFailed -= onPlanFailed;
             plugin.GoalChanged -= Refresh;
             if (client != null) client.PlannersUpdated -= OnPlanners;

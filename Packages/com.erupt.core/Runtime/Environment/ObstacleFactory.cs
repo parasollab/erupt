@@ -43,9 +43,36 @@ namespace Erupt.Obstacles
             var env = shape.AddComponent<EnvironmentObject>();
             env.Initialize(snapshot.ObjectId ?? NewObjectId(snapshot.PrimitiveType),
                            EnvironmentOwner.Unity, snapshot.PrimitiveType, mesh: false);
+            env.AddedByUser = snapshot.AddedByUser;
             registry?.Register(env);
 
             return shape;
+        }
+
+        /// <summary>
+        /// The primitive an obstacle is, when it is one. Objects built here record their
+        /// primitive; legacy shapes are recognised by Unity's built-in mesh names. Anything
+        /// else is a mesh, which is cloned and never rebuilt (a mug rebuilt as a cube is
+        /// what "default to Cube" used to give).
+        /// </summary>
+        public static bool TryGetPrimitive(GameObject obstacle, out PrimitiveType primitive)
+        {
+            primitive = default;
+            if (obstacle == null) return false;
+            var env = obstacle.GetComponent<EnvironmentObject>();
+            if (env != null && env.Primitive.HasValue) { primitive = env.Primitive.Value; return true; }
+
+            var filter = obstacle.GetComponent<MeshFilter>();
+            string mesh = filter != null && filter.sharedMesh != null ? filter.sharedMesh.name : "";
+            switch (mesh)
+            {
+                case "Cube":     primitive = PrimitiveType.Cube;     return true;
+                case "Sphere":   primitive = PrimitiveType.Sphere;   return true;
+                case "Cylinder": primitive = PrimitiveType.Cylinder; return true;
+                case "Capsule":  primitive = PrimitiveType.Capsule;  return true;
+                case "Plane":    primitive = PrimitiveType.Plane;    return true;
+            }
+            return false;
         }
 
         /// <summary>Matches the id scheme WristMenuController has always used.</summary>

@@ -33,6 +33,7 @@ namespace Erupt.Environment
         [SerializeField] private bool hasPrimitive;
         [SerializeField] private PrimitiveType primitive = PrimitiveType.Cube;
         [SerializeField] private bool isMesh;
+        [SerializeField] private bool addedByUser;
 
         /// <summary>Scene-wide id; for planner-synced objects this is the collision object id.</summary>
         public string Id => id;
@@ -40,6 +41,18 @@ namespace Erupt.Environment
         /// <summary>The primitive this was built from, or null for a mesh / unknown shape.</summary>
         public PrimitiveType? Primitive => hasPrimitive ? primitive : null;
         public bool IsMesh => isMesh;
+
+        /// <summary>
+        /// True for an object the user put into the scene while using the app (a shape from
+        /// the Scene tab, a duplicate), false for what the scene came with and for what was
+        /// mirrored from a planner. <b>Clear Objects</b> on the Scene tab removes the former
+        /// and leaves the latter. It stays with the object through a delete that is undone.
+        /// </summary>
+        public bool AddedByUser
+        {
+            get => addedByUser;
+            set => addedByUser = value;
+        }
 
         /// <summary>Robot link this object is attached to, or null.</summary>
         public Transform AttachedTo { get; internal set; }

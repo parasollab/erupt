@@ -588,6 +588,12 @@ namespace Erupt.Plugins.MoveIt
             else foreach (MoveItRobotSession session in sessions) session.StopPreview();
         }
 
+        protected override void OnPreviewSpeedChanged(float speed)
+        {
+            if (sessions == null) return;
+            foreach (MoveItRobotSession session in sessions) session.ApplyPreviewSpeed(speed);
+        }
+
         /// <summary>A MoveIt preview plays in a loop on the robot's blue copy until it is stopped.</summary>
         public override bool IsPreviewPlaying(PlanResult plan)
         {

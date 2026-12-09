@@ -103,7 +103,8 @@ from `com.erupt.robot.*` matches the robot of the same name in `erupt_ws`.
 
 ## Pick and place finds no solution
 
-Open the task in the MTC tab. The stage tree shows which stage failed and how often, and
+Open the task in the MTC tab. The stage tree shows which stage failed and how often (each
+line ends in its count, such as "3 solved  1 failed", with the failures in a warm colour), and
 selecting a failure shows the robot in the state MoveIt rejected, with the reason.
 
 | Stage that fails | Likely reason |

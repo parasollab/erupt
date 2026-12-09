@@ -18,6 +18,10 @@ namespace Erupt.Environment
     /// A controller's grip raises the drag intent and grabs through XRI with the same squeeze.
     /// The moment an XR interactor holds the obstacle, this binding lets go and leaves it to
     /// XRI, so a headset session behaves exactly as it did.
+    ///
+    /// It also brings the arrows and rings round the selected obstacle
+    /// (<see cref="ObstacleGizmoBinding"/>, <see cref="Handles"/>), which move it along one
+    /// axis and turn it about one, for every input source.
     /// </remarks>
     public class ObstacleDragBinding : MonoBehaviour
     {
@@ -25,6 +29,12 @@ namespace Erupt.Environment
         [SerializeField] private SelectionService selection;
         [Tooltip("Moves are recorded on this rig's undo stack. Found in the scene if empty.")]
         [SerializeField] private TierUiRig rig;
+        [Tooltip("Show arrows and rings round the selected obstacle: an arrow moves it along one of its axes, a ring turns it about one. " +
+                 "Off leaves the free drag and the grab only.")]
+        [SerializeField] private bool showHandles = true;
+
+        /// <summary>The arrows and rings round the selected obstacle; null when they are switched off or before the component has started.</summary>
+        public ObstacleGizmoBinding Handles { get; private set; }
 
         private sealed class Drag
         {
@@ -47,6 +57,7 @@ namespace Erupt.Environment
         {
             router = target;
             if (isActiveAndEnabled) Subscribe();
+            if (Handles != null) Handles.SetRouter(target);
         }
 
         private void OnEnable() => Subscribe();
@@ -55,6 +66,14 @@ namespace Erupt.Environment
         {
             // The router may wake after this component.
             Subscribe();
+
+            // The handles are another way of moving the same obstacles under the same rule, so
+            // they come with this component and no scene has to add them.
+            if (!showHandles) return;
+            if (!TryGetComponent(out ObstacleGizmoBinding handles)) handles = gameObject.AddComponent<ObstacleGizmoBinding>();
+            if (router != null) handles.SetRouter(router);
+            handles.SetFreeDrag(this);
+            Handles = handles;
         }
 
         private void OnDisable()
@@ -90,29 +109,45 @@ namespace Erupt.Environment
         private void OnBeginDrag(InteractionIntent intent)
         {
             if (!intent.HasHit) return;
-            string source = SourceOf(intent);
-            if (drags.ContainsKey(source)) return;
+            BeginDragOn(intent, intent.Target, intent.Hit.distance);
+        }
 
-            ISelectable hit = SelectionService.Resolve(intent.Target);
-            if (hit == null || hit.Kind != SelectionKind.Obstacle || hit.GameObject == null) return;
+        /// <summary>
+        /// Begin moving the obstacle a drag points at, under the rule of every drag here (the
+        /// selection, while it can be grabbed). The router's own intent names what its ray met;
+        /// this is for whoever knows that the ray, past something of theirs that stopped it,
+        /// is on the obstacle: the arrows and rings round the selected obstacle stand in front
+        /// of it, and a drag on the obstacle seen through them is still a drag of the obstacle.
+        /// </summary>
+        /// <param name="pointedAt">The object the ray is on (the obstacle, or a part of it).</param>
+        /// <param name="distance">How far along the intent's ray that is.</param>
+        /// <returns>True when the drag began.</returns>
+        public bool BeginDragOn(InteractionIntent intent, GameObject pointedAt, float distance)
+        {
+            string source = SourceOf(intent);
+            if (drags.ContainsKey(source)) return false;
+
+            ISelectable hit = SelectionService.Resolve(pointedAt);
+            if (hit == null || hit.Kind != SelectionKind.Obstacle || hit.GameObject == null) return false;
             // Like a grab: only what is selected moves.
             if (selection == null) selection = FindFirstObjectByType<SelectionService>();
-            if (selection == null || !ReferenceEquals(selection.Current, hit)) return;
+            if (selection == null || !ReferenceEquals(selection.Current, hit)) return false;
 
             var grab = hit.GameObject.GetComponent<XRGrabInteractable>();
-            if (grab == null || !grab.enabled || grab.isSelected) return;
+            if (grab == null || !grab.enabled || grab.isSelected) return false;
 
             Transform target = hit.GameObject.transform;
             drags[source] = new Drag
             {
                 target = target,
                 grab = grab,
-                distance = intent.Hit.distance,
-                offset = target.position - intent.Ray.GetPoint(intent.Hit.distance),
+                distance = distance,
+                offset = target.position - intent.Ray.GetPoint(distance),
                 startPosition = target.position,
                 startRotation = target.rotation,
                 startScale = target.localScale
             };
+            return true;
         }
 
         private void OnDrag(InteractionIntent intent)

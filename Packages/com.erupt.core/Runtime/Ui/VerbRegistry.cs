@@ -93,7 +93,20 @@ namespace Erupt.Ui
         /// Add a plugin verb to a kind's row. Refuses a duplicate id within the row: two
         /// verbs with one id would make <c>Bind</c> ambiguous.
         /// </summary>
-        public Verb Register(SelectionKind kind, string verbId, string label, string pluginId)
+        public Verb Register(SelectionKind kind, string verbId, string label, string pluginId) =>
+            Add(kind, verbId, label, pluginId, null);
+
+        /// <summary>
+        /// Add a value the user sets to a kind's row: an entry the menu draws as a slider
+        /// (<see cref="VerbSlider"/>). It needs no handler bound; the slider carries its own.
+        /// </summary>
+        public Verb RegisterSlider(SelectionKind kind, string verbId, string label, VerbSlider slider, string pluginId)
+        {
+            if (slider == null) throw new ArgumentNullException(nameof(slider));
+            return Add(kind, verbId, label, pluginId, slider);
+        }
+
+        private Verb Add(SelectionKind kind, string verbId, string label, string pluginId, VerbSlider slider)
         {
             if (kind == SelectionKind.None) throw new ArgumentException("Cannot register a verb for SelectionKind.None.", nameof(kind));
             if (string.IsNullOrEmpty(verbId)) throw new ArgumentNullException(nameof(verbId));
@@ -101,27 +114,38 @@ namespace Erupt.Ui
             if (Contains(kind, verbId))
                 throw new InvalidOperationException($"Verb '{verbId}' already exists for {kind}; a plugin may bind it but not add it twice.");
 
-            var verb = new Verb(verbId, label, VerbAvailability.Available, VerbOrigin.Plugin, pluginId);
+            var verb = new Verb(verbId, label, VerbAvailability.Available, VerbOrigin.Plugin, pluginId, slider);
             if (!rows.TryGetValue(kind, out var list)) rows[kind] = list = new List<Verb>();
-            int index = list.Count;
-            if (kind == SelectionKind.EndEffector)
-            {
-                int order = EndEffectorOrder(verbId);
-                index = list.FindIndex(existing => EndEffectorOrder(existing.Id) > order);
-                if (index < 0) index = list.Count;
-            }
+            int order = OrderIn(kind, verbId);
+            int index = list.FindIndex(existing => OrderIn(kind, existing.Id) > order);
+            if (index < 0) index = list.Count;
             list.Insert(index, verb);
             Changed?.Invoke();
             return verb;
         }
 
-        // Planning steps lead the row, whichever plugin registers first. Other verbs keep their order.
-        private static int EndEffectorOrder(string id) => id switch
+        // Where a verb stands in its row when it is added while the app runs: before the first
+        // verb with a higher number, whichever plugin registers first. Verbs with the same
+        // number keep the order they came in.
+        //   The end effector: the planning steps lead the row.
+        //   A plan: what plays it, then how fast, then the verb that throws it away, which
+        //   stays last so that it never takes the place of a button the user was aiming at.
+        private static int OrderIn(SelectionKind kind, string id) => kind switch
         {
-            "set-start" => 0,
-            "set-goal" => 1,
-            "plan" => 2,
-            _ => 3
+            SelectionKind.EndEffector => id switch
+            {
+                "set-start" => 0,
+                "set-goal" => 1,
+                "plan" => 2,
+                _ => 3
+            },
+            SelectionKind.Trajectory => id switch
+            {
+                "preview-speed" => 1,
+                "delete-plan" => 2,
+                _ => 0
+            },
+            _ => 0
         };
 
         /// <summary>Remove every verb a plugin contributed (on unregister).</summary>

@@ -14,7 +14,8 @@ namespace Erupt.Plugins
     /// Template for a planner: set a goal, plan, preview, execute, for any number of robots.
     /// The base class owns the UI contributions so every planner shows up the same way
     /// (Guidelines Part 2): <c>set-goal</c> / <c>plan</c> on the end effector, <c>preview</c> /
-    /// <c>execute</c> on a trajectory, and one tier 3 tab <c>planner-{Id}</c> for settings.
+    /// <c>execute</c>, the preview speed and <c>delete</c> on a trajectory, and one tier 3 tab
+    /// <c>planner-{Id}</c> for settings.
     /// </summary>
     /// <remarks>
     /// There is one plugin instance however many robots the scene has. The verbs act on the
@@ -68,6 +69,82 @@ namespace Erupt.Plugins
 
         /// <summary>The verb on a plan that stops its preview; shown while <see cref="IsPreviewPlaying"/> says yes.</summary>
         public const string StopPreviewVerb = "stop-preview";
+
+        /// <summary>The verb on a plan that throws the plan away (<see cref="Discard"/>); shown while <see cref="CanDiscard"/> says yes.</summary>
+        public const string DeletePlanVerb = "delete-plan";
+
+        /// <summary>The entry on a plan's menu that sets how fast previews play (<see cref="PreviewSpeed"/>): a slider.</summary>
+        public const string PreviewSpeedVerb = "preview-speed";
+
+        // --- preview speed -----------------------------------------------------
+
+        /// <summary>The slowest and the fastest a preview plays, as a factor of the plan's own timing, and the slider's step.</summary>
+        public const float SlowestPreview = 0.1f, FastestPreview = 2f, PreviewSpeedStep = 0.1f;
+
+        /// <summary>Where <see cref="PreviewSpeed"/> is kept between sessions (<see cref="UserSettings"/>).</summary>
+        public const string PreviewSpeedKey = "erupt.planning.previewSpeed";
+
+        /// <summary>
+        /// How fast plan previews play, as a factor of the plan's own timing: 1 plays a plan as
+        /// the robot would run it, 0.5 at half that speed. One value for every planner and
+        /// every robot, set by the user with the slider on a plan's menu and kept between
+        /// sessions. It changes what is shown and nothing about what is executed. A change
+        /// reaches the previews that are playing (<see cref="OnPreviewSpeedChanged"/>).
+        /// </summary>
+        public static float PreviewSpeed
+        {
+            get => SnapPreviewSpeed(UserSettings.GetFloat(PreviewSpeedKey, 1f));
+            set
+            {
+                float speed = SnapPreviewSpeed(value);
+                if (Mathf.Approximately(speed, PreviewSpeed)) return;
+                UserSettings.SetFloat(PreviewSpeedKey, speed);
+                previewSpeedUnsaved = true;
+                PreviewSpeedChanged?.Invoke(speed);
+            }
+        }
+
+        /// <summary>Raised with the new value when <see cref="PreviewSpeed"/> changes.</summary>
+        public static event Action<float> PreviewSpeedChanged;
+
+        private static float SnapPreviewSpeed(float value)
+        {
+            if (float.IsNaN(value)) return 1f;
+            float snapped = Mathf.Round(value / PreviewSpeedStep) * PreviewSpeedStep;
+            return Mathf.Clamp(snapped, SlowestPreview, FastestPreview);
+        }
+
+        /// <summary>How the speed reads on the slider: "50 %".</summary>
+        public static string FormatPreviewSpeed(float speed) => $"{Mathf.RoundToInt(speed * 100f)} %";
+
+        /// <summary>
+        /// <see cref="PreviewSpeed"/> changed: hand it to whatever plays this planner's
+        /// previews now. A preview that starts later reads <see cref="PreviewSpeed"/> itself.
+        /// </summary>
+        protected virtual void OnPreviewSpeedChanged(float speed) { }
+
+        private void PreviewSpeedChangedFor(float speed)
+        {
+            // A planner that was destroyed without being unregistered is not told any more.
+            if (this == null) { PreviewSpeedChanged -= PreviewSpeedChangedFor; return; }
+            OnPreviewSpeedChanged(speed);
+        }
+
+        // The setting is written out when the app is put away (a headset app is not closed,
+        // it is left) and when the planner goes, and only when it was changed.
+        private static bool previewSpeedUnsaved;
+
+        private static void SavePreviewSpeed()
+        {
+            if (!previewSpeedUnsaved) return;
+            previewSpeedUnsaved = false;
+            UserSettings.Save();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SavePreviewSpeed();
+        }
 
         /// <summary>Have open menus build themselves again (a preview started or stopped).</summary>
         protected void RefreshVerbs() => Context?.Ui?.Verbs?.Refresh();
@@ -198,6 +275,8 @@ namespace Erupt.Plugins
         protected override void OnRegister(IEruptContext context)
         {
             baseWatches = new RobotSessions<BaseWatch>(context.Robots, robot => new BaseWatch(this, robot));
+            PreviewSpeedChanged -= PreviewSpeedChangedFor;
+            PreviewSpeedChanged += PreviewSpeedChangedFor;
 
             IUiHost ui = context.Ui;
             if (ui == null)
@@ -241,6 +320,22 @@ namespace Erupt.Plugins
                     ui.RegisterVerb(SelectionKind.Trajectory, StopPreviewVerb, "Stop Preview", stopPreview, Id);
                 else
                     ui.BindVerb(StopPreviewVerb, stopPreview);
+                // The plan is thrown away by the planner that made it.
+                Action<ISelectable> deletePlan = target =>
+                {
+                    if (TryResult(target, out var r, out var owner)) owner.Discard(r);
+                    else NoPlanHere(context, target, "delete");
+                };
+                if (ui.Verbs != null && !ui.Verbs.Contains(SelectionKind.Trajectory, DeletePlanVerb))
+                    ui.RegisterVerb(SelectionKind.Trajectory, DeletePlanVerb, "Delete", deletePlan, Id);
+                else
+                    ui.BindVerb(DeletePlanVerb, deletePlan);
+                // How fast previews play is set where they are watched: on the plan's menu.
+                if (ui.Verbs != null && !ui.Verbs.Contains(SelectionKind.Trajectory, PreviewSpeedVerb))
+                    ui.Verbs.RegisterSlider(SelectionKind.Trajectory, PreviewSpeedVerb, "Speed",
+                        new VerbSlider(SlowestPreview, FastestPreview, () => PreviewSpeed, speed => PreviewSpeed = speed,
+                                       PreviewSpeedStep, FormatPreviewSpeed),
+                        Id);
                 // A binding outlives the planners; the verbs do not. They are on the menus
                 // only while a planner is registered with this UI.
                 if (ui.Verbs != null)
@@ -251,6 +346,10 @@ namespace Erupt.Plugins
                     // A plan whose preview is playing offers to stop it where it offered to play it.
                     ui.Verbs.ShowWhen(SelectionKind.Trajectory, "preview", t => hasPlanner(t) && !IsBeingPreviewed(t));
                     ui.Verbs.ShowWhen(SelectionKind.Trajectory, StopPreviewVerb, t => hasPlanner(t) && IsBeingPreviewed(t));
+                    // The speed is for a plan that can be previewed; Delete for one its planner lets go of.
+                    ui.Verbs.ShowWhen(SelectionKind.Trajectory, PreviewSpeedVerb, t => hasPlanner(t) && TryResult(t, out _, out _));
+                    ui.Verbs.ShowWhen(SelectionKind.Trajectory, DeletePlanVerb,
+                        t => hasPlanner(t) && TryResult(t, out PlanResult r, out PlanningPlugin owner) && owner.CanDiscard(r));
                 }
             }
 
@@ -328,6 +427,8 @@ namespace Erupt.Plugins
 
         protected override void OnUnregister(IEruptContext context)
         {
+            PreviewSpeedChanged -= PreviewSpeedChangedFor;
+            SavePreviewSpeed();
             baseWatches?.Dispose();
             baseWatches = null;
             ClearResults();
@@ -457,6 +558,64 @@ namespace Erupt.Plugins
             if (robot == null) lastResultByRobot.Clear();
             else lastResultByRobot.Remove(id);
             if (robot == null || LastResult?.RobotId == id) LastResult = null;
+        }
+
+        // --- throwing a plan away ----------------------------------------------
+
+        /// <summary>Raised when a plan has been thrown away (<see cref="Discard"/>); its handle is gone.</summary>
+        public event Action<PlanResult> PlanDiscarded;
+
+        /// <summary>
+        /// Whether the user may throw this plan away with <b>Delete</b> on its menu. Yes by
+        /// default. A planner whose plans are not the user's to delete one at a time (the
+        /// solutions of a task, which go with the task) says no, and its plans have no Delete.
+        /// </summary>
+        public virtual bool CanDiscard(PlanResult plan) => true;
+
+        /// <summary>
+        /// Throw a plan away: its preview stops if it is the one playing, its handle goes (and
+        /// with it the plan's menu), and it is no longer the last plan of its robot. The start
+        /// and the goal it was made for stay as they are. Nothing is sent anywhere: a plan
+        /// that is being executed runs to its end. False for a plan this planner does not hold.
+        /// </summary>
+        public bool Discard(PlanResult plan)
+        {
+            int index = plan != null ? results.FindIndex(r => r != null && r.Result == plan) : -1;
+            if (index < 0) return false;
+
+            if (IsPreviewPlaying(plan)) StopPreview(RobotOf(plan));
+            OnDiscarding(plan);
+
+            TrajectorySelectable handle = results[index];
+            results.RemoveAt(index);
+            // The selection service drops a selection whose object is gone.
+            if (handle != null) Destroy(handle.gameObject);
+
+            // The plan before it, if there is one, is the last plan again.
+            if (plan.RobotId != null && lastResultByRobot.TryGetValue(plan.RobotId, out PlanResult last) && ReferenceEquals(last, plan))
+            {
+                PlanResult previous = LatestResult(plan.RobotId, onlyThatRobot: true);
+                if (previous != null) lastResultByRobot[plan.RobotId] = previous;
+                else lastResultByRobot.Remove(plan.RobotId);
+            }
+            if (ReferenceEquals(LastResult, plan)) LastResult = LatestResult(null, onlyThatRobot: false);
+
+            PlanDiscarded?.Invoke(plan);
+            return true;
+        }
+
+        /// <summary>A plan is about to be thrown away: let go of whatever else was kept for it. Its preview has been stopped.</summary>
+        protected virtual void OnDiscarding(PlanResult plan) { }
+
+        private PlanResult LatestResult(string robotId, bool onlyThatRobot)
+        {
+            for (int i = results.Count - 1; i >= 0; i--)
+            {
+                TrajectorySelectable r = results[i];
+                if (r == null || r.Result == null) continue;
+                if (!onlyThatRobot || r.RobotId == robotId) return r.Result;
+            }
+            return null;
         }
 
         private static bool IsBeingPreviewed(ISelectable target) =>

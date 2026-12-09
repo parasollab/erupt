@@ -177,6 +177,7 @@ MonoBehaviour:
     precisionScale: 1
     axisDeadzone: 0.05
   refusalCoalesceSeconds: 0.5
+  sustainedRefusalSeconds: 0.75
   logRefusals: 1
 --- !u!4 &107977296
 Transform:
@@ -215,6 +216,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -551,6 +553,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -2497,6 +2500,7 @@ MonoBehaviour:
   isMesh: 1
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -2811,6 +2815,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -3156,6 +3161,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -3562,6 +3568,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -4065,6 +4072,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -4862,6 +4870,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0

@@ -33,6 +33,18 @@ namespace Erupt.Plugins.Mtc
         private const string ActiveMark = "<color=#7CFC7C><b>";
         private const string ActiveEnd = "</b></color>";
 
+        // The marks are words and plain characters on purpose. A tick, a cross and a play
+        // triangle (U+2713, U+2717, U+25B6) are in neither TextMeshPro's default font nor the
+        // font file its fallback draws from, so they were drawn as empty boxes; a package cannot
+        // count on the project having added a font with symbols.
+        /// <summary>What stands before the stage, and the step, that is being worked on.</summary>
+        public const string ActivePointer = "> ";
+        /// <summary>What ends the line of a step the robot has finished.</summary>
+        public const string DoneSuffix = "  \u00b7 done";
+        private const string DoneMark = "<color=#9AA0A6>";
+        private const string FailedMark = "<color=#FF8A7A>";
+        private const string MarkEnd = "</color>";
+
         /// <summary>Status shown for a robot whose ROS side has no pick-and-place server (or is not connected yet).</summary>
         public const string UnavailableText = "Pick-and-place not available for this robot";
 
@@ -61,8 +73,10 @@ namespace Erupt.Plugins.Mtc
             Transform t = column.transform;
 
             taskLabel = UiBuilder.CreateLabel("Task", t, "No task", 24f);
+            UiBuilder.FitText(taskLabel, sideMargin: 12f);     // a task carries the name it was given
             recordButton = UiBuilder.CreateButton("Record", t, "Record pick & place", ButtonSize, OnRecord);
             statusLabel = UiBuilder.CreateLabel("Status", t, "Idle", 20f);
+            UiBuilder.FitText(statusLabel, sideMargin: 12f);   // object ids and the server's own words
             stagesLabel = UiBuilder.CreateLabel("Stages", t, "", 18f);
             stagesLabel.alignment = TMPro.TextAlignmentOptions.TopLeft;
             stagesLabel.enableWordWrapping = true;
@@ -258,10 +272,15 @@ namespace Erupt.Plugins.Mtc
             statsById.TryGetValue(stage.id, out var s);
             bool isActive = active == stage.id;
             sb.Append(' ', depth * 2);
-            if (isActive) sb.Append(ActiveMark).Append("▶ ");
+            if (isActive) sb.Append(ActiveMark).Append(ActivePointer);
             sb.Append(stage.name);
             if (isActive) sb.Append(ActiveEnd);
-            sb.Append($"  ✓{s?.solved?.Length ?? 0}  ✗{s?.num_failed ?? 0}  {s?.total_compute_time ?? 0:F1}s\n");
+            // How many solutions the stage found and how many attempts failed; the failures
+            // stand out, because that is the number looked for when no solution comes.
+            uint failed = s?.num_failed ?? 0;
+            sb.Append($"  {s?.solved?.Length ?? 0} solved  ");
+            sb.Append(failed > 0 ? $"{FailedMark}{failed} failed{MarkEnd}" : "0 failed");
+            sb.Append($"  {s?.total_compute_time ?? 0:F1} s\n");
             if (children.TryGetValue(stage.id, out var kids))
                 foreach (var k in kids) AppendStage(sb, k, children, statsById, depth + 1, active);
         }
@@ -357,7 +376,7 @@ namespace Erupt.Plugins.Mtc
         {
             string text = attempts.Count == 0 ? "Attempt: —" :
                 attemptIndex < 0 ? $"Attempt: {attempts.Count} to preview" :
-                attempts[attemptIndex].Failed ? $"Attempt: ✗ #{attempts[attemptIndex].Id} failed ({attemptIndex + 1}/{attempts.Count})"
+                attempts[attemptIndex].Failed ? $"Attempt: #{attempts[attemptIndex].Id} failed ({attemptIndex + 1}/{attempts.Count})"
                                               : $"Attempt: #{attempts[attemptIndex].Id} partial ({attemptIndex + 1}/{attempts.Count})";
             UiBuilder.SetButtonText(attemptButton, text);
         }
@@ -387,11 +406,15 @@ namespace Erupt.Plugins.Mtc
                 string name = c?.StageName(info.stage_id) ?? $"Stage {info.stage_id}";
                 int pts = steps[i].trajectory?.joint_trajectory?.points?.Length ?? 0;
                 bool isActive = running && i == done;
+                bool isDone = tracking && i < done;
+                // The step in hand is bright and pointed at; the ones behind it are dimmed and say so.
                 if (isActive) sb.Append(ActiveMark);
-                sb.Append(tracking && i < done ? "✓ " : isActive ? "▶ " : "  ");
+                else if (isDone) sb.Append(DoneMark);
+                sb.Append(isActive ? ActivePointer : "  ");
                 sb.Append($"{i + 1}. {name}  cost={info.cost:F3}  pts={pts}");
                 if (!string.IsNullOrEmpty(info.planner_id)) sb.Append($"  [{info.planner_id}]");
                 if (isActive) sb.Append(ActiveEnd);
+                else if (isDone) sb.Append(DoneSuffix).Append(MarkEnd);
                 sb.Append('\n');
             }
             return sb.ToString().TrimEnd();

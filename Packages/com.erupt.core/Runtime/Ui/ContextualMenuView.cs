@@ -46,8 +46,18 @@ namespace Erupt.Ui
         /// </summary>
         public float ReadableDistance { get; set; }
 
+        /// <summary>
+        /// Extra height above the selected object, in metres, on top of the usual gap. Whoever
+        /// stands a widget round the selection that reaches above it (the arrows and rings on
+        /// an obstacle) sets this, so that the menu stands above the widget and not in it, and
+        /// puts it back to zero when the widget goes.
+        /// </summary>
+        public float ExtraHeight { get; set; }
+
         private const float Width = 320f;
         private const float HeaderHeight = 36f;
+        // How far the grip's dots stand in from the left edge of the header.
+        private const float GripInset = 10f;
         private const float Spacing = 6f;
         // The control in the header that puts the menu away, and the tab that is left of it.
         private static readonly Vector2 MinimiseSize = new(84f, 30f);
@@ -58,6 +68,7 @@ namespace Erupt.Ui
         public const string MinimiseLabel = "Hide", RestoreLabel = "Show menu";
 
         private readonly List<Button> buttons = new();
+        private readonly List<Slider> sliders = new();
         private GameObject column;
         private Transform cameraTransform;
         private bool minimised;
@@ -94,9 +105,19 @@ namespace Erupt.Ui
         public Canvas Canvas { get; private set; }
 
         /// <summary>
-        /// The verbs the user can actually press. Used by the Part 8 element count, which does
-        /// not count the control that puts the menu away: it adds no choice, it takes the
-        /// others out of the way. Zero while the menu is put away.
+        /// Carries the menu by its header (<see cref="PanelMover"/>): the user drags the header
+        /// to put the menu somewhere it is not in the way, and it stays that far from where it
+        /// would stand for as long as the same thing is selected. A new selection's menu
+        /// stands in its usual place again.
+        /// </summary>
+        public PanelMover Mover { get; private set; }
+
+        private ISelectable movedFor;
+
+        /// <summary>
+        /// The verbs the user can actually press, and the sliders they can move. Used by the
+        /// Part 8 element count, which does not count the control that puts the menu away: it
+        /// adds no choice, it takes the others out of the way. Zero while the menu is put away.
         /// </summary>
         public int InteractiveElementCount
         {
@@ -104,6 +125,7 @@ namespace Erupt.Ui
             {
                 int n = 0;
                 foreach (var b in buttons) if (b.interactable) n++;
+                foreach (var s in sliders) if (s.interactable) n++;
                 return n;
             }
         }
@@ -114,6 +136,7 @@ namespace Erupt.Ui
             // The menu stands on its lower edge and grows upwards with its verbs.
             Canvas.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
             UiBuilder.ResizeWorldCanvas(Canvas, new Vector2(Width, HeaderHeight));
+            Mover = UiBuilder.MakeMovable(Canvas, null);
             Model.Changed += Rebuild;
 
             if (selectionService == null) selectionService = FindFirstObjectByType<SelectionService>();
@@ -139,6 +162,14 @@ namespace Erupt.Ui
             return null;
         }
 
+        /// <summary>The slider of a listed entry that is a value to set (<see cref="Verb.Slider"/>), or null.</summary>
+        public Slider SliderFor(string verbId)
+        {
+            foreach (Slider slider in sliders)
+                if (slider != null && slider.name == verbId) return slider;
+            return null;
+        }
+
         private void Rebuild()
         {
             // The whole column goes, header included: a rebuild used to leave the previous
@@ -153,12 +184,20 @@ namespace Erupt.Ui
                 column = null;
             }
             buttons.Clear();
+            sliders.Clear();
             MinimiseButton = null;
             RestoreButton = null;
 
             // A selection whose object has just been destroyed (its scene is being unloaded)
             // has no menu; the selection service drops it a moment later.
             bool visible = Model.IsVisible && !SelectionService.IsDestroyed(Model.Target);
+            // Where the user carried the menu was for the thing that was selected then.
+            if (Mover != null && !ReferenceEquals(movedFor, Model.Target))
+            {
+                movedFor = Model.Target;
+                Mover.ResetOffset();
+            }
+            if (Mover != null) Mover.SetHandle(null);
             Canvas.gameObject.SetActive(visible);
             if (!visible) return;
 
@@ -186,16 +225,14 @@ namespace Erupt.Ui
             headerRow.transform.SetParent(column.transform, false);
             headerRow.AddComponent<LayoutElement>().preferredHeight = HeaderHeight;
 
-            var header = UiBuilder.CreateLabel("Header", headerRow.transform, Model.Target.DisplayName, 24f);
+            var header = UiBuilder.CreateLabel("Header", headerRow.transform, UiBuilder.Breakable(Model.Target.DisplayName), 24f);
             UiBuilder.Stretch(header.rectTransform);
             header.raycastTarget = false;
             // The name has what is left of the header beside the button. A long one (a plan of
-            // a named robot: "MoveIt plan 12 · right") is drawn smaller before it is cut short.
-            header.margin = new Vector4(8f, 0f, MinimiseSize.x + 10f, 0f);
-            header.enableAutoSizing = true;
-            header.fontSizeMax = 24f;
-            header.fontSizeMin = 15f;
-            header.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+            // a named robot: "MoveIt plan 12 · right", a mesh of the scene) is drawn smaller,
+            // on two lines when one is not enough, before it is cut short.
+            header.margin = new Vector4(GripInset + 22f, 0f, MinimiseSize.x + 10f, 0f);
+            UiBuilder.FitText(header, wraps: true);
 
             MinimiseButton = UiBuilder.CreateButton(MinimiseName, headerRow.transform, MinimiseLabel, MinimiseSize, () => Minimised = true);
             var minimiseRect = MinimiseButton.GetComponent<RectTransform>();
@@ -203,6 +240,12 @@ namespace Erupt.Ui
             minimiseRect.anchoredPosition = new Vector2(-4f, 0f);
             minimiseRect.sizeDelta = MinimiseSize;
             MinimiseButton.GetComponentInChildren<TMPro.TextMeshProUGUI>().fontSize = 20f;
+
+            // The header is what the menu is carried by; the dots at its left end say so.
+            RectTransform grip = UiBuilder.CreateGrip(headerRow.transform);
+            grip.anchorMin = grip.anchorMax = grip.pivot = new Vector2(0f, 0.5f);
+            grip.anchoredPosition = new Vector2(GripInset, 0f);
+            if (Mover != null) Mover.SetHandle(headerRow.GetComponent<RectTransform>(), grip.GetComponentsInChildren<Graphic>(true));
 
             float height = HeaderHeight;
             foreach (var verb in Model.Verbs)
@@ -214,9 +257,29 @@ namespace Erupt.Ui
                     gap.transform.SetParent(column.transform, false);
                     height += Spacing;
                 }
+                if (Model.Kind == SelectionKind.Trajectory && verb.Id == "delete-plan" && buttons.Count > 0)
+                {
+                    // The same interval before the verb that throws the plan away.
+                    var gap = new GameObject("Delete gap", typeof(RectTransform));
+                    gap.transform.SetParent(column.transform, false);
+                    height += Spacing;
+                }
+                if (verb.IsSlider)
+                {
+                    // A value to set: a slider in the place of a button, as wide and as high.
+                    VerbSlider value = verb.Slider;
+                    Slider slider = UiBuilder.CreateSlider(verb.Id, column.transform, verb.Label, value.Min, value.Max, value.Get(),
+                        buttonSize, value.Set, value.Format, value.Step);
+                    UiBuilder.SetInteractable(slider, Model.CanInvoke(verb));
+                    sliders.Add(slider);
+                    height += buttonSize.y + Spacing;
+                    continue;
+                }
                 Verb captured = verb;
                 Button button = UiBuilder.CreateButton(verb.Id, column.transform, verb.Label, buttonSize,
                     () => Invoke(captured));
+                // A plugin's verb may be called anything.
+                UiBuilder.FitText(button.GetComponentInChildren<TMPro.TextMeshProUGUI>(), sideMargin: 8f, wraps: true);
 
                 UiBuilder.SetInteractable(button, Model.CanInvoke(verb));
                 buttons.Add(button);
@@ -263,6 +326,8 @@ namespace Erupt.Ui
                 float distance = toViewer.magnitude;
                 if (distance > 1e-3f) anchor += toViewer / distance * Mathf.Min(towardViewer, distance / 3f);
             }
+            // From there, by as far as the user has carried it.
+            if (Mover != null) anchor = Mover.Place(anchor);
             float scale = 1f;
             if (cameraTransform != null)
             {
@@ -334,9 +399,10 @@ namespace Erupt.Ui
         {
             var renderer = target.GetComponent<Renderer>();
             if (renderer == null) renderer = target.GetComponentInChildren<Renderer>();
+            float above = verticalOffset + Mathf.Max(0f, ExtraHeight);
             return renderer != null
-                ? renderer.bounds.center + Vector3.up * (renderer.bounds.extents.y + verticalOffset)
-                : target.transform.position + Vector3.up * verticalOffset;
+                ? renderer.bounds.center + Vector3.up * (renderer.bounds.extents.y + above)
+                : target.transform.position + Vector3.up * above;
         }
     }
 }

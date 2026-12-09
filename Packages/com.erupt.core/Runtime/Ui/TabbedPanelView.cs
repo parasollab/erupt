@@ -103,6 +103,16 @@ namespace Erupt.Ui
         public string Id => "tier3";
 
         public Canvas Canvas { get; private set; }
+
+        /// <summary>
+        /// Carries the panel by the bar along its top (<see cref="PanelMover"/>): the panel
+        /// opens in front of the user and stays where they then put it, until it is opened again.
+        /// </summary>
+        public PanelMover Mover { get; private set; }
+
+        // The bar along the top that the panel is carried by, and the gap below it.
+        private const float GripHeight = 26f, LayoutSpacing = 12f;
+
         public bool IsOpen { get; private set; }
         public PanelTab ActiveTab { get; private set; }
         public IReadOnlyList<PanelTab> Tabs => tabs;
@@ -115,13 +125,22 @@ namespace Erupt.Ui
         {
             if (Canvas != null) return;
 
-            Canvas = UiBuilder.CreateWorldCanvas("Tier3", transform, panelSize);
+            // The grip stands on top of the panel's own size, so the tabs keep the room they had.
+            Canvas = UiBuilder.CreateWorldCanvas("Tier3", transform, panelSize + new Vector2(0f, GripHeight + LayoutSpacing));
 
             var backdrop = UiBuilder.CreatePanel("Backdrop", Canvas.transform, new Color(0.10f, 0.11f, 0.13f, 0.96f));
             UiBuilder.Stretch(backdrop);
 
-            var column = UiBuilder.CreateColumn("Layout", backdrop, 12f);
+            var column = UiBuilder.CreateColumn("Layout", backdrop, LayoutSpacing);
             UiBuilder.Stretch(column.GetComponent<RectTransform>());
+
+            // Every tab's header is a button, so the panel gets a bar of its own to be carried by.
+            var gripRow = new GameObject("Grip Row", typeof(RectTransform));
+            gripRow.transform.SetParent(column.transform, false);
+            gripRow.AddComponent<LayoutElement>().preferredHeight = GripHeight;
+            RectTransform grip = UiBuilder.CreateGripBar(gripRow.transform, new Vector2(160f, 6f));
+            Mover = UiBuilder.MakeMovable(Canvas, gripRow.GetComponent<RectTransform>(), grip);
+            Mover.Carry(transform);
 
             tabStrip = UiBuilder.CreateRow("Tabs", column.transform).GetComponent<RectTransform>();
             contentArea = UiBuilder.CreatePanel("Content", column.transform, Color.clear);

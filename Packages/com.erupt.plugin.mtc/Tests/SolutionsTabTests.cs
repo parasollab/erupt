@@ -90,6 +90,52 @@ namespace Erupt.Plugins.Mtc.Tests
             Assert.That(ButtonText(tab.SolutionButtons[0]), Does.Contain("solution 8"), "statistics lists solved[] by ascending cost");
         }
 
+        // A tick, a cross and a play triangle used to mark the stages and the steps. None of
+        // them is in TextMeshPro's default font, and each was drawn as an empty box.
+        private void AssertEveryCharacterCanBeDrawn()
+        {
+            foreach (var label in tab.Root.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true))
+            {
+                Assert.IsNotNull(label.font, label.name);
+                string shown = System.Text.RegularExpressions.Regex.Replace(label.text ?? "", "<[^>]+>", "");
+                foreach (char character in shown)
+                {
+                    if (char.IsControl(character) || char.IsWhiteSpace(character)) continue;
+                    Assert.IsTrue(label.font.HasCharacter(character, true),
+                        $"'{character}' (U+{(int)character:X4}) in '{label.name}' is not in the font and would be drawn as an empty box.");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FailedAttempts_AreCountedInWords_AndNothingOnTheTabIsDrawnAsABox()
+        {
+            yield return Plan(7, 4);
+            var stats = PickPlaceClientTests.Statistics(k_TopicTask, 7, 4);
+            stats.stages[2].failed = new uint[] { 300 };
+            stats.stages[2].num_failed = 1;
+            bus.Inbound("/pick_place/statistics", stats);
+            yield return null;
+
+            Assert.That(tab.StagesText, Does.Contain("1 failed"), "The stage that failed says how often.");
+            Assert.That(tab.StagesText, Does.Contain("0 failed"), "And the others that they did not.");
+            Assert.That(tab.StagesText, Does.Match(@"\d+ solved"));
+            foreach (char mark in "\u2713\u2717\u25B6")
+                Assert.That(tab.StagesText + tab.BreakdownText, Does.Not.Contain(mark.ToString()));
+
+            // The attempts of the stage: the failed one says so in a word.
+            for (int press = 0; press < 6; press++)
+            {
+                tab.ScopeButton.onClick.Invoke();
+                for (int next = 0; next < 3 && tab.AttemptButton.interactable; next++)
+                {
+                    tab.AttemptButton.onClick.Invoke();
+                    AssertEveryCharacterCanBeDrawn();
+                }
+            }
+            AssertEveryCharacterCanBeDrawn();
+        }
+
         [UnityTest]
         public IEnumerator FirstSolution_IsFetchedSelectedAndGetsAWorldHandle()
         {
@@ -123,12 +169,17 @@ namespace Erupt.Plugins.Mtc.Tests
             var cancel = tab.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b => b.name == "Cancel");
             Assert.IsFalse(record.interactable, "No new plan while a goal is active");
             Assert.IsTrue(cancel.interactable);
-            Assert.That(tab.BreakdownText, Does.Contain("▶ 1. move to pick"));
-            Assert.That(tab.StagesText, Does.Contain("▶ move to pick"));
+            Assert.That(tab.BreakdownText, Does.Contain("> 1. move to pick"));
+            Assert.That(tab.StagesText, Does.Contain("> move to pick"));
+            AssertEveryCharacterCanBeDrawn();
 
             execute.Feedback(new ExecuteSolutionFeedback(0, 2, 2));
-            Assert.That(tab.BreakdownText, Does.Contain("✓ 1. move to pick").And.Contain("▶ 2. grasp"));
-            Assert.That(tab.StagesText, Does.Contain("▶ grasp"));
+            Assert.That(tab.BreakdownText, Does.Match(@"  1\. move to pick[^\n]*done").And.Contain("> 2. grasp"),
+                "The step behind says it is done; the step in hand is pointed at.");
+            Assert.That(tab.BreakdownText, Does.Not.Match(@"2\. grasp[^\n]*done"));
+            Assert.That(tab.StagesText, Does.Contain("> grasp"));
+            Assert.That(tab.StagesText, Does.Contain("solved").And.Contain("failed"), "The counts say what they count.");
+            AssertEveryCharacterCanBeDrawn();
 
             cancel.onClick.Invoke();
             Assert.IsTrue(goal.CancelRequested);

@@ -46,6 +46,19 @@ namespace Erupt.Plugins.Mtc
         [Tooltip("Apply the executing solution's attach/detach steps from the execution feedback.")]
         [SerializeField] private bool applySolutionStepsDuringExecution = true;
 
+        /// <summary>
+        /// How fast a preview plays, as a factor of the solution's own timing: 1 (the default)
+        /// plays it as it was timed. The MTC plugin keeps it at the planning family's preview
+        /// speed. It may change while a preview plays. The live motion of an execution is the
+        /// robot's own and is not affected.
+        /// </summary>
+        public float PreviewSpeed
+        {
+            get => previewSpeed;
+            set => previewSpeed = float.IsNaN(value) ? 1f : Mathf.Max(0.01f, value);
+        }
+        private float previewSpeed = 1f;
+
         private RobotInstance robotInstance;
 
         /// <summary>
@@ -577,7 +590,7 @@ namespace Erupt.Plugins.Mtc
             var lerped = new double[names.Length];
             while (elapsed < duration && isPlaying)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.deltaTime * previewSpeed;
                 float t = Mathf.Clamp01(elapsed / duration);
                 for (int j = 0; j < names.Length; j++)
                     lerped[j] = from[j] + (to[j] - from[j]) * t;

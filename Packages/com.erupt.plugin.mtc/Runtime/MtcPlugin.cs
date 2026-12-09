@@ -209,6 +209,7 @@ namespace Erupt.Plugins.Mtc
             if (session.Player != null)
             {
                 session.Player.SetRobot(robot);
+                session.Player.PreviewSpeed = PreviewSpeed;
                 session.onProblem = problem => SetPreviewStatus(session, "Cannot preview: " + problem);
                 session.Player.OnProblem += session.onProblem;
                 session.Player.OnRefusal += Report;
@@ -480,6 +481,20 @@ namespace Erupt.Plugins.Mtc
             foreach (RobotSession session in sessions)
                 if (session.Player != null) session.Player.Stop();
         }
+
+        protected override void OnPreviewSpeedChanged(float speed)
+        {
+            if (sessions == null) return;
+            foreach (RobotSession session in sessions)
+                if (session.Player != null) session.Player.PreviewSpeed = speed;
+        }
+
+        /// <summary>
+        /// A solution is one of its task's and goes with the task (a new recording, Cancel):
+        /// the MTC tab lists the solutions and shows the selected one's handle, so a solution
+        /// has no <b>Delete</b> of its own.
+        /// </summary>
+        public override bool CanDiscard(PlanResult plan) => false;
 
         /// <summary>Scope the preview verb to one stage of the active robot's selected solution, or null for all of it.</summary>
         public void SetPreviewStage(uint? stageId)

@@ -204,9 +204,18 @@ it, so every pose you sent in that frame, or made for the old base, is stale:
    `ctx.Ui.Verbs.ShowWhen(kind, "my-verb", target => ...)` lists it only where the condition
    says yes; call `ctx.Ui.Verbs.Refresh()` when the answer may have changed. The handler
    still refuses with a reason when it cannot run: a menu may be open while the answer changes.
+   A value that belongs to the selected thing and is changed while looking at it (how fast a
+   plan's preview plays) can stand on the menu as a slider:
+   `ctx.Ui.Verbs.RegisterSlider(kind, "my-value", "My Value", new VerbSlider(min, max, get, set, step, format), Id)`.
+   It needs no handler, counts as one interactive element, and goes with your plugin like a
+   verb. Do not refresh the registry from its setter: that builds the menu again under the
+   user's pointer. What configures the app stays in tier 3.
 2. **A tier 3 tab** — configuration and libraries only. `ctx.Ui.AddTab("my-tab", "My Tab", content => ...)`.
    Build with `UiBuilder`; keep it at or under seven interactive elements (Part 8).
    A `CreateCycle` button costs one element where a dropdown would cost two.
+   A label whose text you do not know when you make it (a name, a message from your ROS
+   side) gets `UiBuilder.FitText(label)`, which draws it smaller before it runs out of its
+   room; a button's text set with `UiBuilder.SetButtonText` is fitted for you.
    Tabs stand in the strip by `PanelTab.Order` (lower is further left; the Scene tab is 0,
    MoveIt 10, MTC 20, Demonstrations 30, AR 40, anything else 100), not by the order the
    plugins start in. Set it on the tab `AddTab` returns, or override `TabOrder` in a
@@ -219,7 +228,10 @@ it, so every pose you sent in that frame, or made for the old base, is stale:
    `TierUiRig.Settings.AddSection(id, column => ...)` and keeps the value through
    `UserSettings` (`GetFloat`, `GetBool`, `GetString` with the default to use until the user
    sets something, and `Remove` to go back to it).
-3. **An in-world widget** — spatial controls (`ctx.Ui.RegisterWidget`).
+3. **An in-world widget** — spatial controls (`ctx.Ui.RegisterWidget`). A widget that is a
+   panel beside something can be made to be carried out of the way by its title bar, like
+   the tier 2 menu: `UiBuilder.MakeMovable(canvas, titleBar, UiBuilder.CreateGrip(titleBar))`,
+   and put the panel at `mover.Place(whereYouWouldPutIt)` every frame.
 4. **Never** a new menu, a fifth tier 1 control, or a second open panel; the registry throws.
 
 No modes: do not gate behaviour on a global state of the app, and do not add one. A state
@@ -234,7 +246,7 @@ unregistered, so give it a condition that is true only while you are registered
 | Family | Base class | You implement | The base contributes |
 |---|---|---|---|
 | Blank | `EruptPluginBehaviour` | the two hooks | nothing |
-| Planning | `PlanningPlugin` | `SetGoal(robot, endEffector)`, `RequestPlan(robot, preferences, done)`, `Preview(plan)`, `StopPreview(robot)` (null = every robot), `Execute(plan, status)`, `BuildSettingsTab`; optionally `Serves(robot)` | `set-goal`/`plan` on the end effector (for the robot that owns it), `preview`/`execute` on trajectories (for the robot the plan names), all four on the menus only while a planner is registered, tab `planner-{Id}` showing the active robot (removed on unregister); `PublishResult(result, robot)` makes a plan selectable and stamps `PlanResult.RobotId`, `RobotOf(plan)` gives the robot back, `PlaceHandle` puts it in the world; `CheckLimits` / `MayExecute` flag and gate plans outside the joint limits; `ClearResults(robot)` drops one robot's plans |
+| Planning | `PlanningPlugin` | `SetGoal(robot, endEffector)`, `RequestPlan(robot, preferences, done)`, `Preview(plan)`, `StopPreview(robot)` (null = every robot), `Execute(plan, status)`, `BuildSettingsTab`; optionally `Serves(robot)` | `set-goal`/`plan` on the end effector (for the robot that owns it), `preview`/`execute` on trajectories (for the robot the plan names), all four on the menus only while a planner is registered, tab `planner-{Id}` showing the active robot (removed on unregister); `PublishResult(result, robot)` makes a plan selectable and stamps `PlanResult.RobotId`, `RobotOf(plan)` gives the robot back, `PlaceHandle` puts it in the world; `CheckLimits` / `MayExecute` flag and gate plans outside the joint limits; `ClearResults(robot)` drops one robot's plans; **Delete** on a plan's menu calls `Discard(plan)` (override `CanDiscard(plan)` to keep a plan off it, `OnDiscarding(plan)` to let go of what you kept for it); the **Speed** slider on a plan's menu sets `PlanningPlugin.PreviewSpeed`, which your preview reads when it starts and is handed in `OnPreviewSpeedChanged(speed)` while it plays |
 | Demonstration | `DemonstrationPlugin` | `OnSample`, `StartDemonstration(robot)`, `StopDemonstration(robot)` (null = whichever is running), `Publish(robot)`, `BuildDemosTab` | sample feed from `InteractionSampleBus` while a demonstration is being recorded, tab `demos-{Id}` showing the active robot (removed on unregister), `Refuse(reason, target)` |
 
 The overloads without a robot (`RequestPlan(preferences, done)`, `StartDemonstration()`, …)

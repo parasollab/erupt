@@ -61,8 +61,8 @@ namespace Erupt.Plugins.MoveIt.Tests
             var ui = (FakeUiHost)plugin.Context.Ui;
             CollectionAssert.AreEquivalent(new[] { "set-start", "plan" },
                 ui.Registered.Where(r => r.kind == SelectionKind.EndEffector).Select(r => r.id));
-            // A plan's menu gets Stop Preview, shown while that plan's preview plays.
-            CollectionAssert.AreEquivalent(new[] { PlanningPlugin.StopPreviewVerb },
+            // A plan's menu gets Stop Preview, shown while that plan's preview plays, and Delete.
+            CollectionAssert.AreEquivalent(new[] { PlanningPlugin.StopPreviewVerb, PlanningPlugin.DeletePlanVerb },
                 ui.Registered.Where(r => r.kind == SelectionKind.Trajectory).Select(r => r.id));
             Assert.IsTrue(ui.Registered.All(r => r.plugin == "moveit"));
             Assert.IsFalse(plugin.HasStart);

@@ -21,6 +21,8 @@ namespace Erupt.Obstacles
         public Quaternion Rotation;
         public Vector3 Scale;
         public Material Material;
+        /// <summary>Whether the user added the obstacle while using the app (<see cref="EnvironmentObject.AddedByUser"/>).</summary>
+        public bool AddedByUser;
 
         public static ObstacleSnapshot Capture(GameObject obstacle, PrimitiveType primitiveType)
         {
@@ -35,7 +37,8 @@ namespace Erupt.Obstacles
                 Position = obstacle.transform.position,
                 Rotation = obstacle.transform.rotation,
                 Scale = obstacle.transform.localScale,
-                Material = renderer != null ? renderer.sharedMaterial : null
+                Material = renderer != null ? renderer.sharedMaterial : null,
+                AddedByUser = env != null && env.AddedByUser
             };
         }
     }

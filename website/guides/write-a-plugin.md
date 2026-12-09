@@ -59,8 +59,10 @@ The Planning template derives from `PlanningPlugin`, which provides the user-fac
 the goal, plan, preview and execute actions, the settings tab, and the handle a finished plan
 is selected by. It also has the helpers for joint limits: call `CheckLimits` on a plan when it
 arrives, and `MayExecute` first in `Execute` (the template does), which refuses a plan that
-leaves the limits and tells the user why. Showing the preview is yours to implement. You fill
-in what is specific to your planner:
+leaves the limits and tells the user why. Showing the preview is yours to implement; play it
+at `PlanningPlugin.PreviewSpeed`, the speed the user sets with the slider on a plan's menu,
+and override `OnPreviewSpeedChanged` to follow a change while it plays. **Delete** on a plan's
+menu throws the plan away for you (`Discard`). You fill in what is specific to your planner:
 
 ```csharp
 public sealed class Session : IDisposable

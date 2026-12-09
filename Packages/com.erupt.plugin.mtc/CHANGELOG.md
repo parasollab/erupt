@@ -5,6 +5,27 @@ All notable changes to `com.erupt.plugin.mtc` are documented here. The format fo
 
 ## [Unreleased]
 
+### Fixed
+
+- The MTC tab's task and status lines are kept inside the panel when a task name, an object
+  id or the server's message is long.
+- The marks in the stage tree and in the list of a solution's steps were drawn as empty
+  boxes: a tick, a cross and a play triangle (U+2713, U+2717, U+25B6) are in neither
+  TextMeshPro's default font nor the font file its fallback draws from. A stage's line now
+  reads "3 solved  1 failed  0.4 s" (the failures in a warm colour when there are any), the
+  stage and the step being worked on are pointed at with ">" and stay bright, a finished
+  step is dimmed and ends in "· done", and a failed attempt says "failed" without a mark
+  (`SolutionsTab.ActivePointer`, `DoneSuffix`). A test checks that every character the tab
+  shows is in the font.
+
+### Added (preview speed)
+
+- Solution and stage previews play at the speed the user sets with the **Speed** slider on a
+  plan's menu (`MtcSolutionPlayer.PreviewSpeed`, kept at `PlanningPlugin.PreviewSpeed`). The
+  motion shown while a solution executes is the robot's own and is not affected.
+- A solution has no **Delete** on its menu (`CanDiscard` is false): the solutions are their
+  task's, listed on the MTC tab, and go with the task.
+
 ### Changed (no modes)
 
 - **Breaking, with core.** There is no Teach mode. **Record pick & place** on the MTC tab is

@@ -148,9 +148,26 @@ namespace Erupt.Robot
 
             // The player lives on the copy, so it ends with it.
             previewPlayer = previewGhost.AddComponent<JointTrajectoryPlayer>();
+            previewPlayer.Speed = previewSpeed;
             previewPlayer.StartReplay(trajectory, this);
             return true;
         }
+
+        /// <summary>
+        /// How fast a preview plays on its copy, as a factor of the plan's own timing
+        /// (<see cref="JointTrajectoryPlayer.Speed"/>): for the preview that is playing and
+        /// for the ones that follow.
+        /// </summary>
+        public float PreviewSpeed
+        {
+            get => previewSpeed;
+            set
+            {
+                previewSpeed = float.IsNaN(value) ? 1f : Mathf.Max(0.01f, value);
+                if (previewPlayer != null) previewPlayer.Speed = previewSpeed;
+            }
+        }
+        private float previewSpeed = 1f;
 
         /// <summary>Stop the preview and remove its copy. Does nothing when none is playing.</summary>
         public void StopPreview()
