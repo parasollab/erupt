@@ -70,7 +70,7 @@ namespace Erupt.Ui.Tests
             Assert.AreEqual(VerbAvailability.NotYetImplemented, verb.Availability);
         }
 
-        // Snap, duplicate and preview are ERUPT functionality with no row in Part 2.
+        // Snap, duplicate, preview and reset pose are ERUPT functionality with no row in Part 2.
         // Marked so the deviation is visible rather than silently absorbed.
         [Test]
         public void EruptAdditionsAreMarkedAsSuch()
@@ -82,7 +82,7 @@ namespace Erupt.Ui.Tests
                 .OrderBy(id => id)
                 .ToArray();
 
-            Assert.AreEqual(new[] { "duplicate", "preview", "snap" }, additions);
+            Assert.AreEqual(new[] { "duplicate", "preview", "reset-pose", "snap" }, additions);
         }
     }
 }

@@ -14,15 +14,23 @@ Controls live in three places, called tiers. Nothing else in the app is a menu.
 - **Tier 2, the menu on the selected thing.** Select something and its actions appear above
   it:
   - an obstacle: **Resize**, **Delete**, **Snap to Surface**, **Duplicate**
-  - the end effector: **Set Start**, **Set Goal**, **Plan**, then **Open/Close Gripper**
-  - a plan: **Execute**, **Preview** (or **Stop Preview** while it plays)
+  - the end effector: **Set Start**, **Set Goal**, **Plan**, then **Open/Close Gripper** and
+    **Reset Pose**
+  - a plan: **Execute**, **Preview** (or **Stop Preview** while it plays), a **Speed** slider
+    for the preview, then **Delete**
+
+  A selected obstacle also gets arrows and rings round it, for moving and turning it. See
+  [Moving and turning an obstacle](#moving-and-turning-an-obstacle).
 
   **Hide**, at the right of the menu's header, puts the menu away without deselecting, so
   you can look at the selected thing and move it with nothing over it. A small **Show menu**
   tab stays in its place and brings the menu back. See [Putting a menu away](#putting-a-menu-away).
+  A menu that has come up in the wrong place can be carried somewhere else by its header.
+  See [Moving a menu](#moving-a-menu).
 - **Tier 3, the panel.** Open it with **Menu** on the wrist bar, with the controller's Menu
   button, or with the hand menu gesture. It shows one tab at a time:
-  - **Scene**: add a cube, sphere or cylinder
+  - **Scene**: add a cube, sphere or cylinder, and **Clear Objects** to take away again
+    everything you added
   - **MoveIt**: planner, attempts and allowed time, and whether the robot mirrors the ROS
     robot's joints
   - **MTC**: the pick-and-place recorder, the stage tree and the best solutions
@@ -76,8 +84,9 @@ Tier 3, the panel, tab by tab:
 
 ## The basic flow
 
-1. Open the panel's Scene tab and place an obstacle. Grab it to move it; use its menu to
-   resize it. Every obstacle is sent to MoveIt as a collision object.
+1. Open the panel's Scene tab and place an obstacle. Grab it to move it, or use the
+   [arrows and rings](#moving-and-turning-an-obstacle) round it; use its menu to resize it.
+   Every obstacle is sent to MoveIt as a collision object.
 2. Select the robot's end effector.
 3. Choose **Set Start**. The motion will start from the pose the robot is in now, which stays
    visible as a translucent copy of the robot.
@@ -94,12 +103,29 @@ Tier 3, the panel, tab by tab:
 
 After the robot has moved, choose **Set Start** again before the next plan.
 
+Two more things are on a plan's menu, below **Execute** and **Preview**:
+
+- **Speed** is a slider for how fast previews play, from 10 % to 200 % of the plan's own
+  timing. Slow it down to look at a tight passage; it can be moved while the preview plays.
+  It changes what you see and nothing about how the robot runs the plan. One setting serves
+  every plan and every pick-and-place solution, and it is remembered the next time you
+  start the app.
+- **Delete** throws the plan away. Its preview stops and its purple sphere goes; the start
+  and the goal stay as they are, so you can choose **Plan** again. A plan the robot is
+  already running is not stopped by this. A pick-and-place solution has no **Delete**: it
+  goes with its task.
+
+**Reset Pose**, on the end effector's menu, puts the robot in the headset back in the pose
+it starts in (its ready pose). It is for when the arm has been dragged somewhere awkward.
+Nothing is planned and the ROS robot does not move: like a drag of the end effector, it
+only poses the robot you see. **Undo** gives the arm the pose it had.
+
 In the kitchen scene a [guide](#the-guide) leads you through these steps the first time.
 
 <div class="shot-pair">
   <figure class="guide-shot">
-    <a href="../images/obstacle-menu.webp"><img width="1600" height="1000" src="../images/obstacle-menu.webp" alt="A cube on the counter next to the robot, selected, with its menu: Resize, Delete, Snap to Surface, Duplicate." loading="lazy"></a>
-    <figcaption>Step 1: a new cube is selected, so its menu is there straight away.</figcaption>
+    <a href="../images/obstacle-menu.webp"><img width="1600" height="1000" src="../images/obstacle-menu.webp" alt="A cube on the counter next to the robot, selected, with red, green and blue rings and arrows round it and its menu above them: Resize, Delete, Snap to Surface, Duplicate." loading="lazy"></a>
+    <figcaption>Step 1: a new cube is selected, so its menu and its arrows and rings are there straight away.</figcaption>
   </figure>
   <figure class="guide-shot">
     <a href="../images/obstacle-resize.webp"><img width="1600" height="1000" src="../images/obstacle-resize.webp" alt="The same cube with a small panel beside it that has a minus and a plus button for Width, Height and Depth, and a Done button." loading="lazy"></a>
@@ -137,6 +163,71 @@ the tab shows the planner's reason.
 For a demonstration, press Record in the Demonstrations tab, move the
 robot by its handle, and stop. You can replay the demonstration and publish it to ROS. See
 [Collecting demonstrations](demonstrations.md).
+
+## Moving and turning an obstacle
+
+A selected obstacle has arrows and rings round it, like an interactive marker in RViz:
+
+- **An arrow** at each end of each of the obstacle's three axes. Drag one and the obstacle
+  moves along that axis and nowhere else.
+- **A ring** across each axis. Drag one round and the obstacle turns about that axis, where
+  it stands.
+
+Drag them the way you drag anything else: point at the arrow or ring and hold the grip, pinch
+and hold with a tracked hand, or hold the right mouse button. The handle you point at lights
+up. The colours are RViz's: red for x, green for y, blue for z, and on an obstacle that stands
+upright the blue axis is the one that points up. Each drag is one step for **Undo**.
+
+<figure class="guide-shot">
+  <a href="../images/obstacle-handles.webp"><img width="1600" height="1000" src="../images/obstacle-handles.webp" alt="The cube on the counter, turned a little where it stands. The level ring round it is drawn pale, the other two rings red and green, with a blue arrow pointing up and green and red arrows pointing out of its sides." loading="lazy"></a>
+  <figcaption>The level ring is being dragged round and has turned the cube where it stands. The ring in hand is drawn pale.</figcaption>
+</figure>
+
+Take an arrow or a ring where it stands clear of the obstacle. The rings go all the way
+round, so part of each one crosses in front of the obstacle; pointing there takes hold of the
+obstacle itself, as it always did, and moves it freely. A handle lights up only where it can
+be taken.
+
+The arrows and rings follow the obstacle however it is moved, and grow with it when you resize
+it. The menu stands above the arrows; **Hide** puts it away if it is in the way. While the
+**Resize** panel is open the arrows and rings are put away, and they come back when you close
+it. An obstacle the robot is carrying has no arrows and rings until it is put down.
+
+A ring you look at edge-on shows as a line: take it by an end that sticks out past the
+obstacle and pull along it, or look from another side. An arrow that points straight at you
+cannot be dragged from there.
+
+## Clearing what you added
+
+**Clear Objects**, on the panel's **Scene** tab, removes every obstacle you added while using
+the app: the shapes from that tab and the copies made with **Duplicate**. The scene's own
+furniture stays, and so does anything that came from the ROS side or that a robot is carrying.
+It is one step for **Undo**, which brings them all back. The button is greyed out while there
+is nothing to clear.
+
+## Moving a menu
+
+A menu sometimes comes up where something hides it, or where it hides what you want to see.
+Carry it somewhere else by its title bar, the strip with the six dots at its left end:
+
+- **The menu on a selected thing** is carried by its header (the strip with the name in it).
+- **The Resize panel** is carried by its header too.
+- **The panel** (tier 3) is carried by the light bar along its top.
+
+Point at the title bar and drag it the way you drag anything else: hold the grip, pinch and
+hold with a tracked hand, or hold the right mouse button. The dots (or the bar) light up when
+you point at them. With the mouse, the scroll wheel during the drag brings the menu nearer or
+pushes it away. Buttons and sliders are pressed as before; only the title bar takes hold.
+
+A menu on a selection stays as far from its usual place as you put it, and still goes with its
+object when the object moves. It is back in its usual place for the next thing you select, and
+the Resize panel the next time you open it. The panel stays where you put it until you close
+it, and opens in front of you again the next time.
+
+<figure class="guide-shot">
+  <a href="../images/menu-carried.webp"><img width="1600" height="1000" src="../images/menu-carried.webp" alt="The cube's menu standing well to the left of the cube, above the kettle, with six bright dots at the left end of its header. The Resize panel stands beside the cube and has the same dots in its header." loading="lazy"></a>
+  <figcaption>The cube's menu has been carried to the left by its header, out of the way of the robot. The dots at the left end of a header mark where a menu is carried by.</figcaption>
+</figure>
 
 ## Putting a menu away
 
@@ -220,7 +311,9 @@ back. Every feature works with either.
 | Drag the end-effector handle, a joint handle or a link | Hold grip | Pinch, then hold or move |
 | Jog the selected joint | Thumbstick up or down | Pinch thumb and middle finger, then raise or lower the hand |
 | Grab the selected obstacle | Grip | Pinch, near or at a distance |
+| Drag an arrow or a ring of the selected obstacle | Point at it and hold grip | Point at it, pinch and hold |
 | Press a button on a menu or panel | Ray and trigger | Ray and pinch, or poke with the index finger |
+| Carry a menu or the panel somewhere else | Point at its title bar and hold grip | Point at its title bar, pinch and hold |
 | Open the tier 3 panel | **Menu** on the wrist bar, or the Menu button | **Menu** on the wrist bar, or turn the left palm toward your face and pinch |
 
 Hands have no locomotion (walk instead) and no haptics.
@@ -270,7 +363,7 @@ at the top of the Game view and the panel opens in front of the camera.
 | Input | Does |
 | --- | --- |
 | Left click | Selects what is under the pointer and presses buttons. A click on nothing clears the selection |
-| Hold the right button and drag | Moves the arm by its end-effector handle, a joint handle or a link, or moves the selected obstacle |
+| Hold the right button and drag | Moves the arm by its end-effector handle, a joint handle or a link, or moves the selected obstacle. On an arrow or a ring of the selected obstacle: moves it along that axis, or turns it about it. On the title bar of a menu or of the panel: carries it somewhere else |
 | Scroll wheel while dragging | Pushes the dragged point away or pulls it closer |
 | Scroll wheel otherwise | Turns the selected joint |
 | `Tab` | Opens and closes the panel |
@@ -281,8 +374,9 @@ at the top of the Game view and the panel opens in front of the camera.
 | `F` | Return to a view of the robots |
 | `H` | Hide or show the list of keys |
 
-Some things need the headset: turning an obstacle (the mouse only moves it), scaling with two
-hands, and moving two arms at once.
+Some things need the headset: scaling with two hands, and moving two arms at once. An
+obstacle is turned with its [rings](#moving-and-turning-an-obstacle), with the mouse as with a
+controller.
 
 The mouse and keyboard switch themselves off as soon as a headset is connected. To change a
 key or switch them off altogether, select the `ERUPT` object in the scene and look at

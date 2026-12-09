@@ -214,6 +214,16 @@ namespace Erupt.Interaction
             return hasHit && !IsUiSurface(hit.collider.gameObject);
         }
 
+        /// <summary>
+        /// What a pointer ray meets first, a UI surface included. The intents and
+        /// <see cref="ResolvePointer"/> leave UI surfaces out, so that a press on a panel is
+        /// not a press on the world behind it; an in-world widget whose handles are on a UI
+        /// layer for that reason asks here which of them a ray is on. Same length, layers and
+        /// triggers as every other pointer ray.
+        /// </summary>
+        public bool RaycastIncludingUi(Ray ray, out RaycastHit hit) =>
+            Physics.Raycast(ray, out hit, rayLength, raycastLayers, QueryTriggerInteraction.Collide);
+
         /// <summary>Maximum pointer distance, so visuals can draw the unhit case consistently.</summary>
         public float RayLength => rayLength;
 

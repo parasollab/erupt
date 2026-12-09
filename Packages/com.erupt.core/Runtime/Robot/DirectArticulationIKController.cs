@@ -1041,6 +1041,40 @@ namespace Erupt.Robot
             return JointWriter.ApplyJointPosition(joint, position, limit);
         }
 
+        /// <summary>
+        /// The pose the robot starts in: the serialised pose when one is set, otherwise the
+        /// profile's initial pose. False for a robot that has neither (it starts as it was
+        /// imported), and then there is nothing to go back to.
+        /// </summary>
+        public bool TryGetInitialPose(out string[] joints, out double[] positions)
+        {
+            var names = new List<string>();
+            var values = new List<double>();
+            if (initialPose != null && initialPose.Length > 0)
+            {
+                foreach (JointInitialPosition jp in initialPose)
+                {
+                    if (string.IsNullOrWhiteSpace(jp.name)) continue;
+                    names.Add(jp.name);
+                    values.Add(jp.positionRadians);
+                }
+            }
+            else
+            {
+                NamedPose pose = profile != null ? profile.InitialPose : null;
+                if (pose?.joints != null)
+                    foreach (JointValue value in pose.joints)
+                    {
+                        if (value == null || string.IsNullOrWhiteSpace(value.joint)) continue;
+                        names.Add(value.joint);
+                        values.Add(value.value);
+                    }
+            }
+            joints = names.ToArray();
+            positions = values.ToArray();
+            return joints.Length > 0;
+        }
+
         // The serialised pose when one is set, otherwise the profile's initial pose; without
         // either the robot stays as it was imported.
         private void ApplyInitialPose()

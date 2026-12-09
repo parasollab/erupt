@@ -57,6 +57,32 @@ namespace Erupt.Robot
         /// <summary>Joints, IK and link lookup.</summary>
         public IRobotModel Model => modelOverride ?? (Controller != null ? controller : null);
 
+        /// <summary>
+        /// The pose this robot starts in, as joint names and positions (radians, or metres for a
+        /// prismatic joint): what its articulation controller applies on start, or the
+        /// profile's initial pose for a robot whose model was supplied by code. False for a
+        /// robot that names none.
+        /// </summary>
+        public bool TryGetInitialPose(out string[] joints, out double[] positions)
+        {
+            if (modelOverride == null && Controller != null) return controller.TryGetInitialPose(out joints, out positions);
+
+            NamedPose pose = profile != null ? profile.InitialPose : null;
+            int count = pose?.joints != null ? pose.joints.Length : 0;
+            var names = new System.Collections.Generic.List<string>(count);
+            var values = new System.Collections.Generic.List<double>(count);
+            for (int i = 0; i < count; i++)
+            {
+                JointValue value = pose.joints[i];
+                if (value == null || string.IsNullOrWhiteSpace(value.joint)) continue;
+                names.Add(value.joint);
+                values.Add(value.value);
+            }
+            joints = names.ToArray();
+            positions = values.ToArray();
+            return joints.Length > 0;
+        }
+
         /// <summary>The robot's gripper; null for a robot that has none.</summary>
         public IRobotGripper Gripper => Model is IRobotGripper gripper && gripper.HasGripper ? gripper : null;
 

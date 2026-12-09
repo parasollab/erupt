@@ -5,6 +5,10 @@ All notable changes to `com.erupt.plugin.correction` are documented here. The fo
 
 ## [Unreleased]
 
+### Fixed
+
+- The title line of the Rollouts tab is kept inside the panel when a rollout's name is long.
+
 ### Added
 
 - The plugin: replays recorded rollouts (arm, gripper and objects) on the active robot from the

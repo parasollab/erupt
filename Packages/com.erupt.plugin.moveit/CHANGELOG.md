@@ -5,6 +5,21 @@ All notable changes to `com.erupt.plugin.moveit` are documented here. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- The MoveIt tab's status line is kept inside the panel: MoveIt's own words for a failure
+  can be long, and they are now drawn smaller before they are cut short.
+
+### Added (Delete and Speed on a plan)
+
+- A MoveIt plan's menu has **Delete** (core's `PlanningPlugin.Discard`): the plan and its
+  handle go, its preview stops, and the start and the goal stay, so **Plan** can be pressed
+  again. The MoveIt tab's status line follows.
+- Previews play at the speed the user sets with the **Speed** slider on a plan's menu
+  (`PlanningPlugin.PreviewSpeed`), on the robot's blue copy and, for a robot without one, on
+  the robot's own player, which goes back to plain timing when the preview stops. A change
+  reaches the preview that is playing.
+
 ### Added (a collision mesh that is not the drawn mesh)
 
 - `CollisionObjectPublisher.collisionMesh`: a mesh to publish in place of the mesh filter's.

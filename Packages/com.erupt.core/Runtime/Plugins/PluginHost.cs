@@ -103,7 +103,12 @@ namespace Erupt.Plugins
             IUiHost uiHost = context.Ui;
             bool tierTwoReady = !(uiHost is TierUiRig rig) || rig.TierTwo != null;
             if (context.Robots != null && uiHost != null && tierTwoReady)
+            {
                 uiHost.BindVerb("gripper", ToggleGripper);
+                // So does the pose the robot starts in. A robot that names none has no such verb.
+                uiHost.BindVerb(ResetPoseVerb, ResetPose);
+                uiHost.Verbs?.ShowWhen(SelectionKind.EndEffector, ResetPoseVerb, target => RobotFor(target, out RobotInstance robot) && robot.TryGetInitialPose(out _, out _));
+            }
 
             if (!discoverInScene) return;
 
@@ -117,6 +122,49 @@ namespace Erupt.Plugins
             {
                 Debug.LogError($"[PluginHost] {e.Message} No plugin was registered.", this);
             }
+        }
+
+        /// <summary>The verb on the end effector that puts the robot in the headset back in the pose it starts in.</summary>
+        public const string ResetPoseVerb = "reset-pose";
+
+        // The robot a selected object belongs to; the active robot for one that belongs to none.
+        private bool RobotFor(ISelectable target, out RobotInstance robot)
+        {
+            robot = null;
+            IRobotRegistry robots = context?.Robots;
+            if (robots == null) return false;
+            GameObject selected = target?.GameObject;
+            robot = selected != null ? robots.OwnerOf(selected) : null;
+            if (robot == null) robot = robots.Active;
+            return robot != null;
+        }
+
+        /// <summary>
+        /// The reset-pose verb: the robot <paramref name="target"/> belongs to (the active robot
+        /// when it belongs to none) takes the pose it starts in, in the headset only. Nothing
+        /// is planned and nothing is sent to ROS; see <see cref="ResetPoseCommand"/>. It is
+        /// one step on the undo stack. A robot that names no such pose is a refusal on the router.
+        /// </summary>
+        public void ResetPose(ISelectable target)
+        {
+            if (context?.Robots == null) return;
+            GameObject selected = target?.GameObject;
+            Vector3 at = selected != null ? selected.transform.position : Vector3.zero;
+            if (!RobotFor(target, out RobotInstance robot) || robot.Model == null)
+            {
+                context.Router?.ReportRefusal(InteractionRefusal.Refuse(RefusalCode.NotControllable, "There is no robot to reset.", at));
+                return;
+            }
+            if (!robot.TryGetInitialPose(out string[] joints, out double[] positions))
+            {
+                context.Router?.ReportRefusal(InteractionRefusal.Refuse(RefusalCode.VerbUnavailable,
+                    "This robot names no pose to go back to (its profile has no initial pose).", at));
+                return;
+            }
+            var command = new ResetPoseCommand(robot, joints, positions);
+            UndoStack undo = context.Undo ?? Undo;
+            if (undo != null) undo.Do(command);
+            else command.Execute();
         }
 
         /// <summary>

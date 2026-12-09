@@ -6,6 +6,85 @@ All notable changes to `com.erupt.core` are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed (a long name ran out of its header)
+
+- The header of the resize panel drew "Resize" and the obstacle's name at one size on one
+  line, so a long name (a mesh of the scene, an id from the planning scene) ran out of the
+  panel. A long name now goes onto a second line, breaking after an underscore or a slash,
+  and is drawn smaller only as far as it needs; it is cut short with an ellipsis only when
+  that is not enough. The header of a tier 2 menu does the same (it used to stay on one line
+  and was cut at size 15).
+- `UiBuilder.FitText(label, smallest, sideMargin, wraps)`, `Breakable(name)` and
+  `Unbroken(text)` are the one way to do this. The tier 2 buttons, cycle buttons and every
+  button whose text is set with `SetButtonText` are fitted to their plate, and so are the
+  status lines of the MoveIt, MTC and rollout tabs. Text that fits is drawn as it was.
+- `ObstacleResizeWidget.Header`.
+
+### Added (a menu can be carried somewhere else)
+
+- A menu that has come up where something hides it, or where it hides something, is carried
+  somewhere else by its title bar, with the router's drag intent (the grip, a held pinch, the
+  right mouse button): the header of a tier 2 menu and of the resize panel, marked with six
+  dots, and a bar along the top of the tier 3 panel. Buttons are pressed as before
+  (`PanelMover`, `UiBuilder.MakeMovable`, `CreateGrip`, `CreateGripBar`;
+  `ContextualMenuView.Mover`, `ObstacleResizeWidget.Mover`, `TabbedPanelView.Mover`).
+- A tier 2 menu and the resize panel keep the distance the user gave them and still follow
+  their object; a new selection, or opening the resize panel again, starts from the usual
+  place. The tier 3 panel stays where it is put until it is opened again, and keeps facing a
+  user who swings it round them (`PanelMover.TurnsWithViewer`, which the desktop controls
+  switch off).
+- While a menu is carried, obstacles are not grabbed (`PanelMover.AnyDragging`), and the
+  arrows and rings round an obstacle no longer depend on its grab being enabled at that moment.
+- The tier 3 canvas is 38 units taller than the panel's own size, for the bar.
+- `TestInteractionSource.EmitIntent` (test support): an intent with any pose and any ray.
+
+### Added (arrows and rings round the selected obstacle)
+
+- A selected obstacle has an arrow at both ends of each of its own axes and a ring across
+  each axis, as on an interactive marker in RViz (`ObstacleGizmo`, shown and worked by
+  `ObstacleGizmoBinding`, which `ObstacleDragBinding` adds to the ERUPT root; no scene
+  changes). A drag of an arrow moves the obstacle along that axis only; a drag of a ring
+  turns it about that axis, where it stands. It is the router's drag intent: the grip, a
+  held pinch, the right mouse button. This is how an obstacle is turned with the mouse. Each
+  drag is one undo step. `showHandles` on `ObstacleDragBinding` switches them off.
+- The handles are trigger colliders on the UI layer, so a press on one changes no selection.
+  `InteractionRouter.RaycastIncludingUi` says what a pointer ray meets first, UI included.
+- The obstacle comes first: a handle is caught only where it is seen clear of the obstacle,
+  and a drag on the obstacle seen through a handle moves it freely as before
+  (`ObstacleDragBinding.BeginDragOn`).
+- `SelectableGrabController.SetSuspended` / `IsSuspended` / `IsLocked`: the obstacle's XRI
+  grab is off while a handle is dragged, so one squeeze does one thing.
+- `ContextualMenuView.ExtraHeight` lifts the tier 2 menu above a widget round the selection.
+
+### Added (Reset Pose, Clear Objects, Delete and Speed on a plan)
+
+- **Reset Pose** on the end effector's menu (`reset-pose`, core's own verb like the
+  gripper's; `PluginHost.ResetPose`): the robot in the headset takes the pose it starts in.
+  Nothing is planned and nothing is sent to ROS. One undo step (`ResetPoseCommand`). A robot
+  that names no such pose has no such verb. `RobotInstance.TryGetInitialPose` and
+  `DirectArticulationIKController.TryGetInitialPose` give the pose.
+- **Clear Objects** on the Scene tab (`ScenePlacementTab.ClearAdded`, `ClearObstaclesCommand`)
+  removes every obstacle the user added while using the app (`EnvironmentObject.AddedByUser`,
+  `ObstacleSnapshot.AddedByUser`: shapes from the tab and duplicates), as one undo step. The
+  scene's own objects, objects from a planner's scene and what a robot carries stay.
+  `ObstacleFactory.TryGetPrimitive` is the one place that says which primitive an obstacle is.
+- **Delete** on a plan's menu (`PlanningPlugin.DeletePlanVerb`, `Discard`, `CanDiscard`,
+  `OnDiscarding`, `PlanDiscarded`): throws the plan away, stops its preview, keeps the start
+  and the goal.
+- **Speed** on a plan's menu, a slider (`PlanningPlugin.PreviewSpeedVerb`): how fast previews
+  play, 10 % to 200 % of the plan's timing, kept between sessions
+  (`PlanningPlugin.PreviewSpeed`, `PreviewSpeedChanged`, `OnPreviewSpeedChanged`).
+  `JointTrajectoryPlayer.Speed` and `RobotGhosts.PreviewSpeed` are what it sets.
+- A tier 2 menu can hold a value to set, as a slider among its buttons: `VerbSlider`,
+  `Verb.Slider`, `VerbRegistry.RegisterSlider`, `ContextualMenuView.SliderFor`.
+  `InteractiveElementCount` counts it as one element.
+
+### Changed
+
+- A row of the verb registry that is added to while the app runs keeps an order for a plan
+  as it did for the end effector: the preview speed and then **Delete** stand last,
+  whichever is registered first.
+
 ### Fixed
 
 - Desktop controls: the frame key (`F`, "view the robots") pressed from the framed view, or

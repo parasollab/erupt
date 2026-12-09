@@ -61,6 +61,11 @@ a verb of the inventory below that nothing implements yet is not shown (a button
 that is always disabled reads as broken), and a selection with nothing to offer
 has no menu. The inventory is the plan; one switch on the tier UI shows it whole.
 
+A menu may also hold a value, as a slider among its buttons, when the value belongs to the
+selected thing and is changed while looking at it: how fast a plan's preview plays is set on
+the plan's menu, next to the button that plays it. That is the exception; what configures the
+system is tier 3 (P3). A slider is one interactive element.
+
 The user can put a tier 2 menu away without deselecting: **Hide** in the menu's header
 leaves a small **Show menu** tab in its place, so the selected object can be looked at and
 moved with nothing over it, and the tab brings the menu back. The menu stays as the user
@@ -71,6 +76,16 @@ ends it.
 **Tier 3 — Summoned.** Configuration panels. One open at a time, none open by
 default. A user must be able to complete every core task without ever opening
 tier 3.
+
+**A menu can be carried.** Where a menu comes up is a guess: beside its object, in
+front of the user. When the guess is wrong (something hides the menu, or the menu
+hides what the user is looking at), the user carries it somewhere else by its title
+bar, with the drag they use for everything else. The title bar is marked (six dots,
+or a bar along the top of the tier 3 panel) and only it takes hold, so pressing a
+button stays pressing a button. A tier 2 menu and a widget's panel keep the distance
+the user gave them and still follow their object; the next selection, or the next
+time the panel is opened, starts from the usual place, because the place that suited
+one object says nothing about the next. This is not a mode and adds no control.
 
 ### Tier 2 inventory (by selected object type)
 
@@ -115,7 +130,13 @@ closed panel or another tab.
 
 Some controls are spatial data and belong in the scene itself, not in any tier:
 gripper pose widget, cost-paint brush, constraint tube, trajectory scrub ribbon
-rendered along the path, joint-limit and collision indicators on links.
+rendered along the path, joint-limit and collision indicators on links, and the
+arrows and rings round a selected obstacle that move it along one of its axes and
+turn it about one (as on an interactive marker in RViz).
+
+A widget round the selection comes and goes with the selection, like its menu, and
+is worked by the drag every input source already has. It adds no mode: the obstacle
+can still be grabbed and moved freely while the arrows and rings are there.
 
 ---
 

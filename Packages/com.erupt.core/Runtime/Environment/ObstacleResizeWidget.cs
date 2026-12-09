@@ -75,6 +75,10 @@ namespace Erupt.UiBindings
         private Quaternion beforeRotation;
 
         public Canvas Canvas { get; private set; }
+        /// <summary>The line that says which obstacle the panel resizes; null until the panel has been opened.</summary>
+        public TMPro.TextMeshProUGUI Header { get; private set; }
+        /// <summary>Carries the panel by its header (<see cref="PanelMover"/>); null until the panel has been opened.</summary>
+        public PanelMover Mover { get; private set; }
         public GameObject Target => target;
         public bool IsOpen => Canvas != null && Canvas.gameObject.activeSelf && target != null;
 
@@ -165,7 +169,20 @@ namespace Erupt.UiBindings
             var column = UiBuilder.CreateColumn("Rows", backdrop, 4f);
             UiBuilder.Stretch(column.GetComponent<RectTransform>());
 
-            UiBuilder.CreateLabel("Header", column.transform, $"Resize {target.name}", 24f);
+            // The header is what the panel is carried by when it stands in the way; a panel
+            // that is opened again stands in its usual place.
+            var header = UiBuilder.CreateLabel("Header", column.transform, $"Resize {UiBuilder.Breakable(target.name)}", 24f);
+            header.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
+            // An obstacle may be called anything (a mesh of the scene, an id from the planning
+            // scene): a long name goes onto a second line and is drawn smaller, clear of the
+            // grip, before it is cut short.
+            header.margin = new Vector4(36f, 0f, 12f, 0f);
+            UiBuilder.FitText(header, wraps: true);
+            Header = header;
+            RectTransform grip = UiBuilder.CreateGrip(header.transform);
+            grip.anchorMin = grip.anchorMax = grip.pivot = new Vector2(0f, 0.5f);
+            grip.anchoredPosition = new Vector2(12f, 0f);
+            Mover = UiBuilder.MakeMovable(Canvas, header.rectTransform, grip);
 
             foreach (ResizeAxis axis in axes)
             {
@@ -308,7 +325,9 @@ namespace Erupt.UiBindings
             }
 
             float halfWidth = canvasWidth / UiBuilder.PixelsPerUnit * 0.5f;
-            Canvas.transform.position = centre + right * (extentAlongRight + sideOffset + halfWidth);
+            Vector3 beside = centre + right * (extentAlongRight + sideOffset + halfWidth);
+            // From there, by as far as the user has carried it.
+            Canvas.transform.position = Mover != null ? Mover.Place(beside) : beside;
 
             if (cameraTransform != null)
                 Canvas.transform.LookAt(Canvas.transform.position + cameraTransform.forward);

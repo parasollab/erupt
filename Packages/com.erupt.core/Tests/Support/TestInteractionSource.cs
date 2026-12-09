@@ -26,6 +26,9 @@ namespace Erupt.Interaction.Tests
             EmitRaw(new InteractionIntent(IntentKind.Select, sample, default, false, default, Vector2.zero));
         }
 
+        /// <summary>Emit an intent as it is: any pose and any ray (a pointer that turns where it stands).</summary>
+        public void EmitIntent(InteractionIntent intent) => EmitRaw(intent);
+
         public void EmitAt(IntentKind kind, Vector3 position, Modality modality, double timestamp)
         {
             var pose = new Pose(position, Quaternion.identity);

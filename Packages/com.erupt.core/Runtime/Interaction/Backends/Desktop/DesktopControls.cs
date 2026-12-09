@@ -207,6 +207,8 @@ namespace Erupt.Interaction.Backends
                 ui.TierTwo.ReadableDistance = menuReadableDistance;
                 ui.TierTwo.ClearsLineOfSight = true;
             }
+            // Carried across a flat view, the panel stays square to the screen.
+            if (ui != null && ui.TierThree != null && ui.TierThree.Mover != null) ui.TierThree.Mover.TurnsWithViewer = false;
         }
 
         private Quaternion Rotation => Quaternion.Euler(-pitch, yaw, 0f);
@@ -260,6 +262,7 @@ namespace Erupt.Interaction.Backends
                 ui.TierTwo.ReadableDistance = 0f;
                 ui.TierTwo.ClearsLineOfSight = false;
             }
+            if (ui != null && ui.TierThree != null && ui.TierThree.Mover != null) ui.TierThree.Mover.TurnsWithViewer = true;
             ReturnTierOne();
             SetHintVisible(false);
 
@@ -523,7 +526,7 @@ namespace Erupt.Interaction.Backends
             get
             {
                 Key panel = mouseBackend != null ? mouseBackend.PanelKey : Key.Tab;
-                return "Left click: select, press buttons    Right-drag: move the arm or a selected object (scroll: nearer / farther)\n" +
+                return "Left click: select, press buttons    Right-drag: move the arm, a selected object, or one of its arrows and rings (scroll: nearer / farther)\n" +
                        $"{Name(forwardKey)} {Name(leftKey)} {Name(backKey)} {Name(rightKey)}: move    {Name(downKey)} / {Name(upKey)}: down / up    " +
                        $"{Name(fastKey)}: faster    Arrow keys or middle-drag: look\n" +
                        $"{Name(panel)} or the Menu button at the top: panel    {Name(frameKey)}: view the robots    Scroll: turn the selected joint    {Name(hintKey)}: hide this";

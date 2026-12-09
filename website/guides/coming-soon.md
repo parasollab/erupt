@@ -11,7 +11,8 @@ see [Using the app](using-the-app.md)), and they are listed here by what you sel
 | **Paint Cost** | Brush a cost onto an obstacle, so that the planner keeps the robot further from the painted parts. |
 | **Lock** | Fix an obstacle so that it cannot be moved or changed by accident. |
 
-Today an obstacle's menu has **Resize**, **Delete**, **Snap to Surface** and **Duplicate**.
+Today an obstacle's menu has **Resize**, **Delete**, **Snap to Surface** and **Duplicate**,
+and a selected obstacle has arrows and rings round it that move and turn it.
 
 ## On an object the robot handles
 
@@ -33,8 +34,8 @@ Today an obstacle's menu has **Resize**, **Delete**, **Snap to Surface** and **D
 | --- | --- |
 | **Preview Grasp** | See a grasp on the gripper before the robot uses it. |
 
-Today the end effector's menu has **Set Start**, **Set Goal**, **Plan** and
-**Open/Close Gripper**.
+Today the end effector's menu has **Set Start**, **Set Goal**, **Plan**,
+**Open/Close Gripper** and **Reset Pose**.
 
 ## On a plan
 
@@ -44,7 +45,8 @@ Today the end effector's menu has **Set Start**, **Set Goal**, **Plan** and
 | **Correct** | Show the robot a better motion than the one it planned, without starting over. |
 | **Compare** | Look at two plans for the same goal side by side. |
 
-Today a plan's menu has **Execute** and **Preview**.
+Today a plan's menu has **Execute**, **Preview**, a **Speed** slider for the preview and
+**Delete**.
 
 How a correction should begin, and how it should relate to the plan it corrects, is still
 being designed. In the meantime, record the motion you want as a demonstration from the

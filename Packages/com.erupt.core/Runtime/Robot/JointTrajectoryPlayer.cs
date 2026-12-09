@@ -41,6 +41,18 @@ namespace Erupt.Robot
             }
         }
 
+        /// <summary>
+        /// How fast the trajectory plays, as a factor of its own timing: 1 (the default) plays
+        /// it as it was timed, 0.5 at half that speed. It may be changed while a replay runs
+        /// and applies from the next frame. Never below 0.01.
+        /// </summary>
+        public float Speed
+        {
+            get => speed;
+            set => speed = float.IsNaN(value) ? 1f : Mathf.Max(0.01f, value);
+        }
+        private float speed = 1f;
+
         private bool isReplaying = false;
         private Coroutine replayRoutine;
         private bool hasFinishedOneLoop = false;
@@ -198,7 +210,7 @@ namespace Erupt.Robot
 
             while (elapsed < duration && isReplaying)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.deltaTime * speed;
                 float t = Mathf.Clamp01(elapsed / duration);
                 for (int j = 0; j < names.Length; j++)
                     lerped[j] = from[j] + (to[j] - from[j]) * t;

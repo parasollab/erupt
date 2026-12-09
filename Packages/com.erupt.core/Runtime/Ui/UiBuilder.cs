@@ -73,6 +73,59 @@ namespace Erupt.Ui
         }
 
         /// <summary>
+        /// The mark that says "this is where the panel is carried by": two columns of dots, as
+        /// on the grip of a drawer. It takes no presses. Put it in the panel's title bar and
+        /// hand both to <see cref="MakeMovable"/>.
+        /// </summary>
+        public static RectTransform CreateGrip(Transform parent)
+        {
+            const float dot = 5f, gap = 4f;
+            var go = new GameObject("Grip", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(2f * dot + gap, 3f * dot + 2f * gap);
+            for (int column = 0; column < 2; column++)
+                for (int row = 0; row < 3; row++)
+                {
+                    RectTransform mark = CreatePanel("Dot", rect, Color.white);
+                    mark.GetComponent<Image>().raycastTarget = false;
+                    mark.anchorMin = mark.anchorMax = mark.pivot = Vector2.zero;
+                    mark.sizeDelta = new Vector2(dot, dot);
+                    mark.anchoredPosition = new Vector2(column * (dot + gap), row * (dot + gap));
+                }
+            return rect;
+        }
+
+        /// <summary>
+        /// A long thin mark for a title bar that is nothing but a grip (the bar along the top of
+        /// the tier 3 panel). It takes no presses.
+        /// </summary>
+        public static RectTransform CreateGripBar(Transform parent, Vector2 size)
+        {
+            RectTransform bar = CreatePanel("Grip", parent, Color.white);
+            bar.GetComponent<Image>().raycastTarget = false;
+            bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0.5f);
+            bar.sizeDelta = size;
+            return bar;
+        }
+
+        /// <summary>
+        /// Let the user carry a canvas made by <see cref="CreateWorldCanvas"/> by its title bar
+        /// (<see cref="PanelMover"/>): with the drag every input source has, on the title bar
+        /// and not on a control in it. Call it again with the new title bar when the panel is
+        /// built anew; what the user has moved it by is kept.
+        /// </summary>
+        /// <param name="titleBar">The part of the panel it is carried by.</param>
+        /// <param name="grip">The marks on it (<see cref="CreateGrip"/>), drawn brighter while a pointer is on the title bar.</param>
+        public static PanelMover MakeMovable(Canvas canvas, RectTransform titleBar, RectTransform grip = null)
+        {
+            if (canvas == null) return null;
+            if (!canvas.TryGetComponent(out PanelMover mover)) mover = canvas.gameObject.AddComponent<PanelMover>();
+            mover.SetHandle(titleBar, grip != null ? grip.GetComponentsInChildren<Graphic>(true) : null);
+            return mover;
+        }
+
+        /// <summary>
         /// A world-space canvas that only shows something: no raycaster and no collider, so
         /// rays pass through it to whatever is behind, and <see cref="CanvasCreated"/> is not
         /// raised for it. For readouts such as the refusal toast.
@@ -141,6 +194,66 @@ namespace Erupt.Ui
             return label;
         }
 
+        /// <summary>The smallest a line of text is drawn before it is cut short (<see cref="FitText"/>).</summary>
+        public const float SmallestFittedText = 12f;
+
+        /// <summary>
+        /// Keep text inside the room its label has. Text that is too long (the name of an
+        /// object, a planner's name, a message from somewhere else) is drawn at the largest
+        /// size at which it fits, down to <paramref name="smallest"/>, and only when it does
+        /// not fit even then is it cut short, with an ellipsis. Text that fits is drawn as it
+        /// was. Use it on every label whose text is not known when the label is made.
+        /// </summary>
+        /// <remarks>
+        /// With <paramref name="wraps"/> the text may also go onto as many lines as the label
+        /// is high enough for, which keeps a long name at a size that can be read: one line
+        /// made small enough to hold forty characters cannot. The label needs a height of its
+        /// own for that (a header, a button's plate); a label that takes its height from its
+        /// text has nothing to fit into and simply wraps. Give a name its places to break with
+        /// <see cref="Breakable"/>.
+        /// </remarks>
+        /// <param name="sideMargin">Room kept free at both ends, for a label whose plate it would otherwise touch; leaves a margin that is already set alone.</param>
+        /// <param name="wraps">Whether the text may go onto further lines before it is drawn smaller.</param>
+        public static void FitText(TextMeshProUGUI label, float smallest = SmallestFittedText, float sideMargin = 0f, bool wraps = false)
+        {
+            if (label == null) return;
+            // The size the label has now is the size it has when its text fits.
+            if (!label.enableAutoSizing) label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = Mathf.Min(smallest, label.fontSizeMax);
+            label.enableAutoSizing = true;
+            label.enableWordWrapping = wraps;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            if (sideMargin > 0f && label.margin == Vector4.zero) label.margin = new Vector4(sideMargin, 0f, sideMargin, 0f);
+        }
+
+        // A place where a line may be broken that shows nothing (a zero-width space).
+        private const char BreakHere = '\u200B';
+
+        /// <summary>
+        /// A name with places to break it: text is broken at spaces and hyphens, and the names
+        /// of objects have neither (<c>Workbench_Combined_low_1</c>). This puts an invisible
+        /// break after every underscore and slash, so that a name which does not fit on one
+        /// line goes onto the next between its parts and not in the middle of one. For what is
+        /// shown; <see cref="Unbroken"/> gives the name back.
+        /// </summary>
+        public static string Breakable(string name)
+        {
+            if (string.IsNullOrEmpty(name) || (name.IndexOf('_') < 0 && name.IndexOf('/') < 0)) return name;
+            var text = new System.Text.StringBuilder(name.Length + 8);
+            for (int i = 0; i < name.Length; i++)
+            {
+                text.Append(name[i]);
+                if ((name[i] == '_' || name[i] == '/') && i < name.Length - 1) text.Append(BreakHere);
+            }
+            return text.ToString();
+        }
+
+        /// <summary>A text as it was before <see cref="Breakable"/> gave it places to break.</summary>
+        public static string Unbroken(string text) => string.IsNullOrEmpty(text) ? text : text.Replace(BreakHere.ToString(), "");
+
+        // How far the text of a button stays from the ends of its plate once it is fitted.
+        private const float ButtonTextMargin = 8f;
+
         /// <summary>The plate of a tier control: buttons, toggles, sliders.</summary>
         public static readonly Color ControlColor = new(0.16f, 0.17f, 0.20f, 0.94f);
 
@@ -187,6 +300,8 @@ namespace Erupt.Ui
                 SetButtonText(button, Render());
                 onChanged?.Invoke(index);
             });
+            // A choice may be any length (a planner's name).
+            FitText(button.GetComponentInChildren<TextMeshProUGUI>(), sideMargin: ButtonTextMargin, wraps: true);
             return button;
 
             string Render() => index < 0 ? $"{label}: —" : $"{label}: {choices[index]}";
@@ -311,10 +426,16 @@ namespace Erupt.Ui
         public static int CountInteractive(Transform root) =>
             root == null ? 0 : root.GetComponentsInChildren<UnityEngine.UI.Selectable>(false).Length;
 
+        /// <summary>
+        /// Give a button another text. A text that is set while the app runs may be any length,
+        /// so from then on it is kept inside the button's plate (<see cref="FitText"/>).
+        /// </summary>
         public static void SetButtonText(Button button, string text)
         {
             var label = button.GetComponentInChildren<TextMeshProUGUI>();
-            if (label != null) label.text = text;
+            if (label == null) return;
+            if (!label.enableAutoSizing) FitText(label, sideMargin: ButtonTextMargin, wraps: true);
+            label.text = text;
         }
 
         /// <summary>Grey out a control without hiding it — disabled verbs stay visible.</summary>

@@ -80,6 +80,7 @@ namespace Erupt.UiBindings
                 {
                     var snapshot = ObstacleSnapshot.Capture(original, primitive);
                     snapshot.ObjectId = null;                // a duplicate is a new planning-scene object
+                    snapshot.AddedByUser = true;             // whatever it is a copy of
                     snapshot.Position += duplicateOffset;
                     var create = new CreateObstacleCommand(snapshot, registry);
                     undo.Do(create);
@@ -133,26 +134,7 @@ namespace Erupt.UiBindings
             if (router != null) router.ReportRefusal(InteractionRefusal.Refuse(code, reason, at));
         }
 
-        // Objects built through ObstacleFactory record their primitive; legacy shapes are
-        // recognised by Unity's built-in mesh names. Anything else is a mesh and is cloned
-        // rather than rebuilt — the old "default to Cube" turned a duplicated mug into a cube.
-        private static bool TryPrimitive(GameObject obstacle, out PrimitiveType primitive)
-        {
-            var env = obstacle.GetComponent<EnvironmentObject>();
-            if (env != null && env.Primitive.HasValue) { primitive = env.Primitive.Value; return true; }
-
-            var filter = obstacle.GetComponent<MeshFilter>();
-            string mesh = filter != null && filter.sharedMesh != null ? filter.sharedMesh.name : "";
-            switch (mesh)
-            {
-                case "Cube":     primitive = PrimitiveType.Cube;     return true;
-                case "Sphere":   primitive = PrimitiveType.Sphere;   return true;
-                case "Cylinder": primitive = PrimitiveType.Cylinder; return true;
-                case "Capsule":  primitive = PrimitiveType.Capsule;  return true;
-                case "Plane":    primitive = PrimitiveType.Plane;    return true;
-            }
-            primitive = default;
-            return false;
-        }
+        private static bool TryPrimitive(GameObject obstacle, out PrimitiveType primitive) =>
+            ObstacleFactory.TryGetPrimitive(obstacle, out primitive);
     }
 }

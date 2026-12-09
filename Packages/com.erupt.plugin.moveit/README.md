@@ -41,7 +41,9 @@ Contract and lifecycle: `com.erupt.core/Documentation~/plugin-authoring.md`. Gen
    grouped at the top of the menu, above `Open/Close Gripper`. The plan appears as a
    handle halfway between start and goal, becomes the selection (`selectNewPlan`) and previews, in a loop, on a blue
    copy of the robot while the robot stays where it is; its menu has `Execute` and
-   `Stop Preview` (`Preview` once the preview has been stopped). Executing publishes the trajectory and the Unity robot
+   `Stop Preview` (`Preview` once the preview has been stopped), then a `Speed` slider for how
+   fast previews play (10 % to 200 % of the plan's timing; kept between sessions) and `Delete`,
+   which throws the plan away and leaves the start and the goal. Executing publishes the trajectory and the Unity robot
    follows the ROS robot until it arrives. Whatever cannot be done says why at the place it
    was asked: no start or goal, MoveIt not connected, MoveIt's own error in words, no command
    topic, a robot that did not arrive. The tier 3 **MoveIt** tab holds pipeline, planner,

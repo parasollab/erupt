@@ -334,6 +334,64 @@ namespace Erupt.Plugins.Tests
             Assert.AreEqual(1, leftModel.GripperToggles);
         }
 
+        // ---------- reset pose ----------
+
+        [UnityTest]
+        public System.Collections.IEnumerator TheResetPoseVerb_PutsTheOwnerInItsStartPose_InTheHeadsetOnly_AndCanBeUndone()
+        {
+            // The right robot's profile names a pose to start in; the others' name none.
+            var profile = ScriptableObject.CreateInstance<RobotProfile>();
+            profile.poses = new[]
+            {
+                new NamedPose { name = "ready", joints = new[] { new JointValue { joint = "right_joint1", value = 0.3f }, new JointValue { joint = "right_joint2", value = -0.7f } } }
+            };
+            profile.initialPose = "ready";
+            Object.DestroyImmediate(right.gameObject);
+            right = FakeRobots.Add(robots, "right", "right", new FakeRobotModel("right_joint1", "right_joint2").WithGripper("right_finger"), profile);
+
+            hostGo = new GameObject("host");
+            hostGo.SetActive(false);
+            var host = hostGo.AddComponent<PluginHost>();
+            host.DiscoverInScene = false;
+            host.Initialise(context);
+            hostGo.SetActive(true);
+            yield return null;   // Start binds the verb
+
+            ISelectable rightHand = FakeRobots.EndEffectorOf(right), leftHand = FakeRobots.EndEffectorOf(left);
+            Assert.IsTrue(ui.Verbs.IsShownFor(SelectionKind.EndEffector, PluginHost.ResetPoseVerb, rightHand));
+            Assert.IsFalse(ui.Verbs.IsShownFor(SelectionKind.EndEffector, PluginHost.ResetPoseVerb, leftHand),
+                "A robot that names no pose to start in has no such verb.");
+
+            var rightModel = (FakeRobotModel)right.Model;
+            var leftModel = (FakeRobotModel)left.Model;
+            rightModel.ApplyJointState(new[] { "right_joint1", "right_joint2", "right_finger" }, new[] { 1.1, 1.2, 0.02 });
+            int published = bus.Publishes.Count;
+            int leftWrites = leftModel.Applied.Count;
+
+            ui.Bound[PluginHost.ResetPoseVerb](rightHand);
+
+            Assert.AreEqual(0.3f, rightModel.Positions[0], 1e-6f);
+            Assert.AreEqual(-0.7f, rightModel.Positions[1], 1e-6f);
+            Assert.AreEqual(0.02f, rightModel.Positions[2], 1e-6f, "The pose names the arm; the gripper stays as it is.");
+            Assert.AreEqual(1, rightModel.ControlTakenCount, "Whatever fed the robot from elsewhere lets go, as for a drag.");
+            Assert.AreEqual(leftWrites, leftModel.Applied.Count, "The active robot is not touched when another owns the selection.");
+            Assert.AreEqual(published, bus.Publishes.Count, "Nothing is sent to ROS: this is the robot in the headset.");
+            Assert.IsEmpty(refusals);
+
+            Assert.IsTrue(context.Undo.CanUndo, "One step on the undo stack.");
+            context.Undo.Undo();
+            Assert.AreEqual(1.1f, rightModel.Positions[0], 1e-6f);
+            Assert.AreEqual(1.2f, rightModel.Positions[1], 1e-6f);
+            context.Undo.Redo();
+            Assert.AreEqual(0.3f, rightModel.Positions[0], 1e-6f);
+
+            // Pressed for a robot that names no pose (the verb is not on its menu): a refusal.
+            ui.Bound[PluginHost.ResetPoseVerb](leftHand);
+            Assert.AreEqual(1, refusals.Count);
+            StringAssert.Contains("no pose to go back to", refusals[0].Reason);
+            Object.DestroyImmediate(profile);
+        }
+
         // ---------- a robot's base is moved ----------
 
         [Test]

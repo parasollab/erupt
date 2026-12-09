@@ -34,6 +34,7 @@ namespace Erupt.Plugins.Correction
             Transform t = column.transform;
 
             titleLabel = UiBuilder.CreateLabel("Title", t, "", 22f);
+            UiBuilder.FitText(titleLabel, sideMargin: 12f);   // a rollout is called what its file is called
             promptLabel = Wrapped(UiBuilder.CreateLabel("Prompt", t, "", 18f));
             noteLabel = Wrapped(UiBuilder.CreateLabel("Note", t, "", 18f));
 

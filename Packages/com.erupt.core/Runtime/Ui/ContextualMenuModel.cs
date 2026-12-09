@@ -106,9 +106,10 @@ namespace Erupt.Ui
         /// <summary>
         /// Whether a verb can be pressed: it must be implemented in the table *and* have a
         /// handler bound. A verb marked available with nothing wired to it is a wiring
-        /// bug, and disabling it is better than a button that silently does nothing.
+        /// bug, and disabling it is better than a button that silently does nothing. An entry
+        /// that is a slider (<see cref="Verb.Slider"/>) carries its own handler.
         /// </summary>
-        public bool CanInvoke(Verb verb) => verb.IsAvailable && handlers.ContainsKey(verb.Id);
+        public bool CanInvoke(Verb verb) => verb.IsAvailable && (verb.IsSlider || handlers.ContainsKey(verb.Id));
 
         /// <summary>
         /// Invoke a verb. Returns a refusal reason when it cannot run, rather than a
@@ -125,6 +126,10 @@ namespace Erupt.Ui
 
             if (!verb.IsAvailable)
                 return InteractionRefusal.Refuse(RefusalCode.VerbUnavailable, $"{verb.Label} is not available yet.", at);
+
+            // A value is set by moving its slider; there is nothing to run.
+            if (verb.IsSlider)
+                return InteractionRefusal.Refuse(RefusalCode.VerbUnavailable, $"{verb.Label} is set with its slider.", at);
 
             if (!handlers.TryGetValue(verb.Id, out var handler))
                 return InteractionRefusal.Refuse(RefusalCode.VerbUnavailable, $"{verb.Label} is not wired up.", at);
