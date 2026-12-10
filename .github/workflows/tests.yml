@@ -205,12 +205,35 @@ jobs:
           status=0
           for mode in EditMode PlayMode; do
             report="$PWD/test-results/$mode.xml"
+            log="$PWD/test-results/$mode.log"
             # The report decides, not the exit code: the editor can crash while it shuts down
             # after a complete run ("Abort trap: 6" once the report is written), and that is not
             # a test failure. A crash before the end leaves no report, which fails the check below.
             code=0
-            "$UNITY_EDITOR_PATH" -batchmode -nographics -projectPath "$PWD" -buildTarget Android \
-              -runTests -testPlatform "$mode" -testResults "$report" -logFile "$PWD/test-results/$mode.log" || code=$?
+            for attempt in 1 2; do
+              code=0
+              "$UNITY_EDITOR_PATH" -batchmode -nographics -projectPath "$PWD" -buildTarget Android \
+                -runTests -testPlatform "$mode" -testResults "$report" -logFile "$log" || code=$?
+              if [ -s "$report" ]; then break; fi
+              # No report: the editor left before the tests were over, which is the runner's
+              # doing more often than the code's (no licence seat, the package manager not
+              # starting, a package that could not be fetched, a crash). Its log says which;
+              # the end of it goes here, so the reason is on the job's page and not only in
+              # the artifact. Then once more: a run that fails for such a reason on a commit
+              # whose tests pass costs a re-run by hand otherwise.
+              echo "::group::$mode, attempt $attempt: the editor exited with code $code and wrote no test report. The end of its log:"
+              tail -n 120 "$log" 2>/dev/null || echo "(the editor wrote no log either)"
+              echo "::endgroup::"
+              if [ "$attempt" -eq 1 ]; then
+                echo "::warning::$mode: the editor exited with code $code without a test report (the end of its log is above). Trying once more."
+                [ -f "$log" ] && mv "$log" "$PWD/test-results/$mode.first-attempt.log"
+              fi
+            done
+            if [ ! -s "$report" ]; then
+              echo "::error::$mode produced no test report in two attempts (the editor exited with code $code). The end of the editor's log is above; the whole of it is in the test-results artifact."
+              status=1
+              continue
+            fi
             if counts=$(xmllint --xpath 'concat("passed=", /test-run/@passed, " failed=", /test-run/@failed, " skipped=", /test-run/@skipped)' "$report"); then
               echo "$mode $counts" | tee -a "$GITHUB_STEP_SUMMARY"
             fi
