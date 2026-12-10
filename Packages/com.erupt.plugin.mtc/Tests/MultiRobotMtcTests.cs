@@ -271,6 +271,7 @@ namespace Erupt.Plugins.Mtc.Tests
             canvasGo = canvas.gameObject;
             var rightTab = new SolutionsTab(plugin, UiBuilder.CreatePanel("Right", canvas.transform, Color.clear));
             Assert.AreEqual(SolutionsTab.UnavailableText, rightTab.StatusText);
+            Assert.IsFalse(rightTab.HintShown, "A robot that cannot be given a task is not told how to give one.");
             var record = rightTab.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b => b.name == "Record");
             Assert.IsFalse(record.interactable);
             rightTab.Dispose();
@@ -285,9 +286,16 @@ namespace Erupt.Plugins.Mtc.Tests
             Assert.IsTrue(thirdRecord.interactable);
             thirdTab.Dispose();
 
-            // When the server appears, the robot becomes available.
+            // When the server appears, the robot becomes available, and a tab that was built
+            // before that says how a task is given.
+            robots.SetActive(right);
+            var early = new SolutionsTab(plugin, UiBuilder.CreatePanel("Early", canvas.transform, Color.clear));
+            Assert.IsFalse(early.HintShown);
             PlanAction("right").SetState(RosActionClientState.Ready);
             Assert.IsTrue(plugin.SessionFor(right).Available);
+            Assert.IsTrue(early.HintShown);
+            Assert.AreNotEqual(SolutionsTab.UnavailableText, early.StatusText);
+            early.Dispose();
         }
 
         [UnityTest]

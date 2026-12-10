@@ -74,8 +74,12 @@ namespace Erupt.Plugins.Mtc
             // that uses the plugin's own.
             internal GameObject host;
             internal bool usesPluginComponents;
-            internal Action onSolutionIds, onTaskReset, onDescription;
+            internal Action onSolutionIds, onTaskReset, onDescription, onPlaying;
             internal Action<string> onProblem, onDiscarded;
+            // The plan whose preview is playing (not a stage attempt's, which is no plan), and
+            // whether the status line only says that a preview plays: that goes with the preview.
+            internal PlanResult previewedPlan;
+            internal bool statusIsPlaying;
         }
 
         private static readonly string[] Deps = { "moveit" };
@@ -116,11 +120,28 @@ namespace Erupt.Plugins.Mtc
         public IReadOnlyList<uint> PreviewableStages => ActiveSession?.PreviewableStages ?? Array.Empty<uint>();
         /// <summary>What the active robot's last preview request led to (shown on the tab), or null.</summary>
         public string PreviewStatus => ActiveSession?.PreviewStatus;
+        /// <summary>True while a preview plays on the active robot: of its selected solution, a stage of it, or a stage's attempt.</summary>
+        public bool IsPreviewing => ActiveSession?.Player != null && ActiveSession.Player.IsPlaying;
+        /// <summary>
+        /// Whether <see cref="PreviewSelected"/> has something to play: the active robot's
+        /// selected solution has arrived and the robot is not executing one.
+        /// </summary>
+        public bool CanPreviewSelected
+        {
+            get
+            {
+                RobotSession session = ActiveSession;
+                return session?.Player != null && session.SelectedSolution != null && session.SelectedSolutionId is uint id
+                       && session.resultById.ContainsKey(id) && session.PickPlace?.Phase != PickPlacePhase.Executing;
+            }
+        }
 
         // Raised for every robot's session; the tab shows the active one and rereads it.
         public event Action SelectedSolutionChanged;
         public event Action PreviewScopeChanged;
         public event Action PreviewStatusChanged;
+        /// <summary>A preview started or is over (<see cref="IsPreviewing"/>).</summary>
+        public event Action PreviewPlayingChanged;
 
         /// <summary>A stage's solution that is not executable: partial (the stage solved) or failed.</summary>
         public readonly struct StageAttempt
@@ -213,6 +234,8 @@ namespace Erupt.Plugins.Mtc
                 session.onProblem = problem => SetPreviewStatus(session, "Cannot preview: " + problem);
                 session.Player.OnProblem += session.onProblem;
                 session.Player.OnRefusal += Report;
+                session.onPlaying = () => OnPlayingChanged(session);
+                session.Player.OnPlayingChanged += session.onPlaying;
             }
 
             // The client and the recorder stay idle until they get the bus.
@@ -261,7 +284,9 @@ namespace Erupt.Plugins.Mtc
                 session.Recorder.OnRecordingDiscarded -= session.onDiscarded;
             if (session.Player != null)
             {
+                session.Player.OnPlayingChanged -= session.onPlaying;
                 session.Player.Stop();
+                session.previewedPlan = null;
                 session.Player.OnProblem -= session.onProblem;
                 session.Player.OnRefusal -= Report;
             }
@@ -312,6 +337,7 @@ namespace Erupt.Plugins.Mtc
             session.SelectedSolutionId = null;
             session.pendingStageSolutionId = null; // drops any partial fetch still in flight
             session.PreviewStatus = null;
+            session.statusIsPlaying = false;
             RefreshPreviewScope(session);
             SelectedSolutionChanged?.Invoke();
             PreviewStatusChanged?.Invoke();
@@ -456,17 +482,58 @@ namespace Erupt.Plugins.Mtc
             RobotSession session = SessionFor(RobotOf(plan));
             if (plan?.PlannerPayload is not SolutionMsg solution || session?.Player == null) return;
             string what = session.idByResult.TryGetValue(plan, out uint id) ? $"solution {id}" : plan.Label;
+            // Played first: starting a preview ends the one before it, and the status line of
+            // that one goes with it. A preview that cannot play has said why by now.
             if (session.PreviewStageId is uint stage && TryGetStageSteps(session, solution, stage, out int first, out int last))
             {
-                string span = first == last ? $"step {first + 1}" : $"steps {first + 1}-{last + 1}";
-                SetPreviewStatus(session, $"Previewing {StageName(session, stage)} ({span}) of {what}...");
                 session.Player.PlaySolution(solution, first, last);
+                what = $"{StageName(session, stage)} of {what}";
             }
             else
             {
-                SetPreviewStatus(session, $"Previewing {what}...");
                 session.Player.PlaySolution(solution);
             }
+            if (!session.Player.IsPlaying) return;
+            session.previewedPlan = plan;
+            SetPreviewStatus(session, $"Previewing {what}...", whilePlaying: true);
+            RefreshVerbs();
+        }
+
+        /// <summary>
+        /// Preview the active robot's selected solution, as <b>Preview</b> on its handle does
+        /// (the scope applies): the MTC tab's own button, for a user whose eyes are on the tab.
+        /// </summary>
+        public void PreviewSelected()
+        {
+            RobotSession session = ActiveSession;
+            if (session == null) return;
+            if (session.PickPlace != null && session.PickPlace.Phase == PickPlacePhase.Executing)
+            {
+                SetPreviewStatus(session, "Cannot preview while a solution is executing.");
+                return;
+            }
+            if (session.SelectedSolutionId is uint id && session.resultById.TryGetValue(id, out PlanResult plan)) Preview(plan);
+        }
+
+        /// <summary>A solution's preview plays until its end; while it does, its menu offers to stop it.</summary>
+        public override bool IsPreviewPlaying(PlanResult plan)
+        {
+            if (plan == null) return false;
+            RobotSession session = SessionFor(RobotOf(plan));
+            return session?.Player != null && session.Player.IsPlaying && ReferenceEquals(session.previewedPlan, plan);
+        }
+
+        // A preview started, ended, was stopped or gave way to an execution.
+        private void OnPlayingChanged(RobotSession session)
+        {
+            if (session.Player == null || !session.Player.IsPlaying)
+            {
+                session.previewedPlan = null;
+                // "Previewing..." is over with the preview; what a preview found out stays.
+                if (session.statusIsPlaying) SetPreviewStatus(session, null);
+            }
+            RefreshVerbs();
+            PreviewPlayingChanged?.Invoke();
         }
 
         public override void StopPreview(RobotInstance robot)
@@ -642,7 +709,6 @@ namespace Erupt.Plugins.Mtc
                         return;
                     }
 
-                    SetPreviewStatus(session, failed ? reason : $"Previewing stage solution {solutionId}...");
                     // Not executable, so nothing to refuse later; the user is told now that
                     // what plays is clamped to the joint limits.
                     var attempt = new PlanResult
@@ -651,6 +717,9 @@ namespace Erupt.Plugins.Mtc
                     };
                     ReportLimitViolations(attempt, robot);
                     session.Player.PlaySolution(solution, useStartScene: true);
+                    // The planner's reason stays on the status line after the preview.
+                    if (failed) SetPreviewStatus(session, reason);
+                    else if (session.Player.IsPlaying) SetPreviewStatus(session, $"Previewing stage solution {solutionId}...", whilePlaying: true);
                 },
                 message =>
                 {
@@ -674,9 +743,11 @@ namespace Erupt.Plugins.Mtc
         private static string StageName(RobotSession session, uint stageId) =>
             session.PickPlace?.StageName(stageId) ?? $"stage {stageId}";
 
-        private void SetPreviewStatus(RobotSession session, string text)
+        // whilePlaying: the text only says that a preview plays, and is taken back when it is over.
+        private void SetPreviewStatus(RobotSession session, string text, bool whilePlaying = false)
         {
             session.PreviewStatus = text;
+            session.statusIsPlaying = whilePlaying;
             PreviewStatusChanged?.Invoke();
         }
 

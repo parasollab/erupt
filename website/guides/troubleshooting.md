@@ -103,9 +103,12 @@ from `com.erupt.robot.*` matches the robot of the same name in `erupt_ws`.
 
 ## Pick and place finds no solution
 
-Open the task in the MTC tab. The stage tree shows which stage failed and how often (each
-line ends in its count, such as "3 solved  1 failed", with the failures in a warm colour), and
-selecting a failure shows the robot in the state MoveIt rejected, with the reason.
+Open the task in the MTC tab. When there is no solution, the list of stages shows what each
+stage found and how often it failed (a line ends in its count, such as "3 solved  1 failed",
+with the failures in a warm colour). The stage that found nothing and failed is drawn in that
+colour, and a stage that is made of several, such as *place object*, is opened down to it.
+**Attempt** steps through the failed attempts and shows the robot in the state MoveIt
+rejected, with the reason.
 
 | Stage that fails | Likely reason |
 | --- | --- |

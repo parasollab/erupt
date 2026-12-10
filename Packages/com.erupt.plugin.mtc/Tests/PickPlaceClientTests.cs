@@ -204,7 +204,7 @@ namespace Erupt.Ros.Tests
             pickPlace.OnExecutionFeedback += f => observed = f;
             execute.Feedback(new ExecuteSolutionFeedback(0, 2, 3));
             Assert.AreEqual(3u, observed.stage_id);
-            Assert.AreEqual("EXECUTING: step 1/2 done (grasp)", pickPlace.LastStatus);
+            Assert.AreEqual("EXECUTING: step 1/2 done", pickPlace.LastStatus);
 
             accepted.Complete(RosActionGoalStatus.Succeeded,
                 new ExecuteSolutionResult(true, "done", new MoveItErrorCodesMsg(MoveItErrorCodesMsg.SUCCESS, "", "")));

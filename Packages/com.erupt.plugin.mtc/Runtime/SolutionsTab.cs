@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using Erupt.Interaction;
@@ -12,14 +11,25 @@ using RosMessageTypes.MoveitTaskConstructorMsgs;
 namespace Erupt.Plugins.Mtc
 {
     /// <summary>
-    /// Tier 3 "MTC" tab: the solution browser and the execution panel. Stage tree with per-stage
-    /// counts, the current task's solution ids, the steps of the selected one (highlighted as
-    /// execution feedback arrives), the preview scope (whole solution or one stage of it), the
-    /// scoped stage's partial / failed attempts (cycling to one previews it from its start scene),
-    /// and the pick/place recorder entry, which is the plan button.
-    /// Interactive elements: record + up to three solution buttons + scope + attempt + cancel = 7
-    /// (Part 8); three buttons cover a default plan (<c>PickPlaceClient.maxSolutions</c> = 3).
-    /// Preview and execute are tier 2 verbs on the selected solution's handle, not buttons here.
+    /// Tier 3 "MTC" tab: the solution browser and the execution panel, in two columns under a
+    /// line with the task's name and the status. On the left the controls: the pick/place
+    /// recorder entry (which is the plan button), the current task's solutions, <b>Preview</b>
+    /// for the selected one (<b>Stop preview</b> while it plays), what the preview plays (the
+    /// whole solution or one stage of it), the scoped stage's partial / failed attempts
+    /// (cycling to one previews it from its start scene) and cancel. On the right one list of
+    /// the task's stages (<see cref="StageLines"/>), which shows no more than is needed:
+    /// the stages the selected solution goes through, a container stage ("pick object") as one
+    /// line that opens while the robot is inside it or the preview is scoped to it, and the
+    /// counts of what each stage solved and failed only while there is no solution, where they
+    /// say why.
+    /// Interactive elements: record or cancel (never both: there is something to cancel only
+    /// while the server is busy, and nothing can be recorded then) + up to three solution
+    /// buttons + preview + scope + attempt = 7 (Part 8); three buttons cover a default plan
+    /// (<c>PickPlaceClient.maxSolutions</c> = 3).
+    /// Preview is also a tier 2 verb on the selected solution's handle, next to execute. The
+    /// handle is at the robot's end effector, and the panel this tab is on opens in front of
+    /// the user, so the handle's menu is as a rule behind the panel: the user who has just
+    /// watched the solutions arrive on the tab previews the one they chose from the tab.
     /// The tab shows the robot that was active when it was built (the plugin builds a new one
     /// when the active robot changes); a robot whose ROS side offers no pick-and-place action
     /// reads <see cref="UnavailableText"/> and cannot record.
@@ -27,38 +37,103 @@ namespace Erupt.Plugins.Mtc
     public sealed class SolutionsTab
     {
         public const int MaxSolutionButtons = 3;
-        private static readonly Vector2 ButtonSize = new(300f, 56f);
+        /// <summary>The most lines the stage list draws; a longer list ends in "+ N more".</summary>
+        public const int MaxStageRows = 22;
+
+        // Eight buttons and their gaps in the height the panel leaves under the header line.
+        private static readonly Vector2 ButtonSize = new(300f, 50f);
         private static readonly Color SelectedColor = new(0.18f, 0.32f, 0.18f, 0.94f);
         private static readonly Color IdleColor = new(0.16f, 0.17f, 0.20f, 0.94f);
-        private const string ActiveMark = "<color=#7CFC7C><b>";
-        private const string ActiveEnd = "</b></color>";
 
-        // The marks are words and plain characters on purpose. A tick, a cross and a play
-        // triangle (U+2713, U+2717, U+25B6) are in neither TextMeshPro's default font nor the
-        // font file its fallback draws from, so they were drawn as empty boxes; a package cannot
-        // count on the project having added a font with symbols.
-        /// <summary>What stands before the stage, and the step, that is being worked on.</summary>
-        public const string ActivePointer = "> ";
-        /// <summary>What ends the line of a step the robot has finished.</summary>
-        public const string DoneSuffix = "  \u00b7 done";
-        private const string DoneMark = "<color=#9AA0A6>";
-        private const string FailedMark = "<color=#FF8A7A>";
-        private const string MarkEnd = "</color>";
+        // The layout, in canvas units: a header line, the controls' column, the stage list.
+        private const float Padding = 16f, HeaderHeight = 56f, Gap = 10f, ColumnGap = 24f;
+        private const float SummaryHeight = 30f, RowHeight = 28f, SmallestRowHeight = 18f, RowSpacing = 2f;
+        private const float RailWidth = 5f, NameInset = 16f, IndentStep = 22f, NoteWidth = 190f;
+
+        // A line's state is drawn, not written: a mark at its left edge, the colour of its
+        // name and, for the stage the robot is in, a plate behind it. Nothing here is a
+        // character of a symbol font: a tick, a cross and a play triangle (U+2713, U+2717,
+        // U+25B6) are in neither TextMeshPro's default font nor the font file its fallback
+        // draws from, and were drawn as empty boxes.
+        private static readonly Color TextColor = Color.white;
+        private static readonly Color QuietTextColor = new(0.60f, 0.63f, 0.65f, 1f);
+        private static readonly Color StatusColor = new(0.82f, 0.85f, 0.89f, 1f);
+        private static readonly Color RunningColor = new(0.49f, 0.99f, 0.49f, 1f);
+        private static readonly Color DoneColor = new(0.49f, 0.99f, 0.49f, 0.40f);
+        private static readonly Color ScopeColor = new(0.45f, 0.66f, 0.95f, 1f);
+        private static readonly Color ScopePlateColor = new(0.45f, 0.66f, 0.95f, 0.10f);
+        private static readonly Color FailedColor = new(1f, 0.54f, 0.48f, 1f);
+        private static readonly Color IdleRailColor = new(1f, 1f, 1f, 0.16f);
+        private const string FailedMark = "<color=#FF8A7A>", MarkEnd = "</color>";
 
         /// <summary>Status shown for a robot whose ROS side has no pick-and-place server (or is not connected yet).</summary>
         public const string UnavailableText = "Pick-and-place not available for this robot";
+        /// <summary>What stands in the place of the stage list before there is a task.</summary>
+        public const string HintText = "Record a pick & place to see its stages here.";
+
+        /// <summary>How a line of the stage list is drawn.</summary>
+        public enum StageState
+        {
+            /// <summary>Nothing to say about it.</summary>
+            Idle,
+            /// <summary>The preview verb plays it (the scope is this stage or one it is part of).</summary>
+            InScope,
+            /// <summary>The robot is in this stage.</summary>
+            Running,
+            /// <summary>The robot is in one of the stages listed under this one.</summary>
+            RunningInside,
+            /// <summary>The robot has finished it.</summary>
+            Done,
+            /// <summary>Planning got nothing out of it: no solution and at least one failure.</summary>
+            Blocked,
+        }
+
+        /// <summary>One line of the stage list.</summary>
+        public readonly struct StageLine
+        {
+            public readonly uint Id;
+            public readonly string Name;
+            /// <summary>0 for a stage of the task itself, 1 for a stage of a container among those, ...</summary>
+            public readonly int Depth;
+            public readonly StageState State;
+            /// <summary>How many solutions the stage found and how many attempts failed; both 0 when the line shows no counts.</summary>
+            public readonly int Solved, Failed;
+            /// <summary>For a container whose stages are not listed under it: how many steps of the solution it stands for; else 0.</summary>
+            public readonly int Steps;
+
+            public StageLine(uint id, string name, int depth, StageState state, int solved = 0, int failed = 0, int steps = 0)
+            {
+                Id = id; Name = name; Depth = depth; State = state; Solved = solved; Failed = failed; Steps = steps;
+            }
+
+            /// <summary>What stands at the end of the line, in words; empty when there is nothing to count.</summary>
+            public string Note =>
+                Steps > 0 ? $"{Steps} steps" :
+                Solved > 0 ? (Failed > 0 ? $"{Solved} solved  {Failed} failed" : $"{Solved} solved") :
+                Failed > 0 ? $"{Failed} failed" : "";
+        }
+
+        // One drawn line; the lines are kept and reused, as the statistics arrive many times a second.
+        private sealed class Row
+        {
+            public GameObject Root;
+            public Image Plate, Rail;
+            public TMPro.TextMeshProUGUI Name, Note;
+        }
 
         private readonly MtcPlugin plugin;
         // The active robot's client and recorder when the tab was built: what it subscribed to.
         private readonly PickPlaceClient client;
         private readonly PickPlaceTaskRecorder recorder;
         private readonly RectTransform root;
-        private readonly Button recordButton, cancelButton, scopeButton, attemptButton;
-        private readonly TMPro.TextMeshProUGUI taskLabel, stagesLabel, statusLabel, breakdownLabel;
-        private readonly Transform solutionsRow;
+        private readonly Button recordButton, cancelButton, previewButton, scopeButton, attemptButton;
+        private readonly TMPro.TextMeshProUGUI taskLabel, statusLabel, summaryLabel, hintLabel;
+        private readonly Transform solutionsRow, stageList;
         private readonly List<Button> solutionButtons = new();
         private readonly Dictionary<Button, uint> idByButton = new();
         private readonly List<MtcPlugin.StageAttempt> attempts = new();
+        private readonly List<StageLine> lines = new();
+        private readonly List<Row> rows = new();
         private int attemptIndex = -1;
 
         public SolutionsTab(MtcPlugin plugin, RectTransform content)
@@ -68,40 +143,126 @@ namespace Erupt.Plugins.Mtc
             recorder = plugin.Recorder;
             root = content;
 
-            var column = UiBuilder.CreateColumn("Mtc", content, 8f);
-            UiBuilder.Stretch(column.GetComponent<RectTransform>());
-            Transform t = column.transform;
+            RectTransform frame = Area("Mtc", content);
+            UiBuilder.Stretch(frame);
+            frame.offsetMin = new Vector2(Padding, Padding);
+            frame.offsetMax = new Vector2(-Padding, 0f);
 
-            taskLabel = UiBuilder.CreateLabel("Task", t, "No task", 24f);
-            UiBuilder.FitText(taskLabel, sideMargin: 12f);     // a task carries the name it was given
+            // The line along the top: what the task is, and what is happening to it.
+            RectTransform header = Area("Header", frame);
+            header.anchorMin = new Vector2(0f, 1f);
+            header.anchorMax = Vector2.one;
+            header.pivot = new Vector2(0.5f, 1f);
+            header.sizeDelta = new Vector2(0f, HeaderHeight);
+            taskLabel = UiBuilder.CreateLabel("Task", header, "No task", 26f);
+            // Left and Right, not MidlineLeft and MidlineRight: those centre on the glyphs a text
+            // happens to have, and a list of them stands a little higher or lower line by line.
+            taskLabel.alignment = TMPro.TextAlignmentOptions.Left;
+            taskLabel.fontStyle = TMPro.FontStyles.Bold;
+            Span(taskLabel.rectTransform, 0f, 0.40f);
+            UiBuilder.FitText(taskLabel);                      // a task carries the name it was given
+            statusLabel = UiBuilder.CreateLabel("Status", header, "Idle", 20f);
+            statusLabel.alignment = TMPro.TextAlignmentOptions.Right;
+            statusLabel.color = StatusColor;
+            Span(statusLabel.rectTransform, 0.42f, 1f);
+            UiBuilder.FitText(statusLabel, wraps: true);       // object ids and the server's own words
+            RectTransform rule = UiBuilder.CreatePanel("Rule", header, IdleRailColor);
+            rule.GetComponent<Image>().raycastTarget = false;
+            rule.anchorMin = Vector2.zero;
+            rule.anchorMax = new Vector2(1f, 0f);
+            rule.pivot = new Vector2(0.5f, 0f);
+            rule.sizeDelta = new Vector2(0f, 2f);
+
+            // Left: the controls, in the order they are used.
+            var controls = UiBuilder.CreateColumn("Controls", frame, 8f);
+            var controlsRect = controls.GetComponent<RectTransform>();
+            controlsRect.anchorMin = Vector2.zero;
+            controlsRect.anchorMax = new Vector2(0f, 1f);
+            controlsRect.pivot = new Vector2(0f, 1f);
+            controlsRect.offsetMin = Vector2.zero;
+            controlsRect.offsetMax = new Vector2(ButtonSize.x, -(HeaderHeight + Gap));
+            Transform t = controls.transform;
             recordButton = UiBuilder.CreateButton("Record", t, "Record pick & place", ButtonSize, OnRecord);
-            statusLabel = UiBuilder.CreateLabel("Status", t, "Idle", 20f);
-            UiBuilder.FitText(statusLabel, sideMargin: 12f);   // object ids and the server's own words
-            stagesLabel = UiBuilder.CreateLabel("Stages", t, "", 18f);
-            stagesLabel.alignment = TMPro.TextAlignmentOptions.TopLeft;
-            stagesLabel.enableWordWrapping = true;
-            stagesLabel.richText = true;
-            solutionsRow = UiBuilder.CreateColumn("Solutions", t, 4f).transform;
-            scopeButton = UiBuilder.CreateButton("Scope", t, "Preview: whole solution", ButtonSize, NextScope);
+            solutionsRow = UiBuilder.CreateColumn("Solutions", t, 6f).transform;
+            previewButton = UiBuilder.CreateButton("Preview", t, PreviewText, ButtonSize, OnPreview);
+            scopeButton = UiBuilder.CreateButton("Scope", t, WholeSolutionText, ButtonSize, NextScope);
             attemptButton = UiBuilder.CreateButton("Attempt", t, "Attempt: —", ButtonSize, NextAttempt);
-            breakdownLabel = UiBuilder.CreateLabel("Breakdown", t, "", 18f);
-            breakdownLabel.alignment = TMPro.TextAlignmentOptions.TopLeft;
-            breakdownLabel.enableWordWrapping = true;
-            breakdownLabel.richText = true;
+            // Cancel stands apart, at the foot of the column.
+            Area("Spacer", t).gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
             cancelButton = UiBuilder.CreateButton("Cancel", t, "Cancel", ButtonSize, () => _ = client?.CancelAsync());
+
+            // Right: the selected solution in a line, and the stages under it.
+            RectTransform stages = Area("Stages", frame);
+            UiBuilder.Stretch(stages);
+            stages.offsetMin = new Vector2(ButtonSize.x + ColumnGap, 0f);
+            stages.offsetMax = new Vector2(0f, -(HeaderHeight + Gap));
+            summaryLabel = UiBuilder.CreateLabel("Summary", stages, "", 18f);
+            summaryLabel.alignment = TMPro.TextAlignmentOptions.Left;
+            summaryLabel.color = QuietTextColor;
+            summaryLabel.rectTransform.anchorMin = new Vector2(0f, 1f);
+            summaryLabel.rectTransform.anchorMax = Vector2.one;
+            summaryLabel.rectTransform.pivot = new Vector2(0.5f, 1f);
+            summaryLabel.rectTransform.sizeDelta = new Vector2(0f, SummaryHeight);
+            UiBuilder.FitText(summaryLabel);
+
+            var list = UiBuilder.CreateColumn("List", stages, RowSpacing);
+            list.childAlignment = TextAnchor.UpperLeft;
+            // The lines share the list's height: drawn smaller when there are many, never over its edge.
+            list.childControlWidth = list.childControlHeight = true;
+            list.gameObject.AddComponent<RectMask2D>();
+            var listRect = list.GetComponent<RectTransform>();
+            UiBuilder.Stretch(listRect);
+            listRect.offsetMax = new Vector2(0f, -(SummaryHeight + 4f));
+            listRect.GetComponent<Image>().raycastTarget = false;
+            stageList = list.transform;
+
+            hintLabel = UiBuilder.CreateLabel("Hint", stages, HintText, 20f);
+            hintLabel.alignment = TMPro.TextAlignmentOptions.TopLeft;
+            hintLabel.enableWordWrapping = true;
+            hintLabel.color = QuietTextColor;
+            UiBuilder.Stretch(hintLabel.rectTransform);
 
             Subscribe();
             RefreshAll();
         }
 
+        private static RectTransform Area(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            return go.GetComponent<RectTransform>();
+        }
+
+        // Fill the parent's height between two fractions of its width.
+        private static void Span(RectTransform rect, float from, float to)
+        {
+            rect.anchorMin = new Vector2(from, 0f);
+            rect.anchorMax = new Vector2(to, 1f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>The texts of the preview button, and of the scope button while the scope is the whole solution.</summary>
+        public const string PreviewText = "Preview", StopPreviewText = "Stop preview", WholeSolutionText = "Plays: whole solution";
+
         public RectTransform Root => root;
-        public int InteractiveElementCount => UiBuilder.CountInteractive(root);
+        /// <summary>
+        /// The buttons the user can press right now, which is what Part 8 counts: a greyed-out
+        /// button offers nothing (the tier 2 menu counts the same way).
+        /// </summary>
+        public int InteractiveElementCount =>
+            root == null ? 0 : root.GetComponentsInChildren<Selectable>(false).Count(s => s.interactable);
         public IReadOnlyList<Button> SolutionButtons => solutionButtons;
+        /// <summary>Plays the selected solution, or the stage of it the scope names; stops the preview while one plays.</summary>
+        public Button PreviewButton => previewButton;
         public Button ScopeButton => scopeButton;
         public Button AttemptButton => attemptButton;
         public string StatusText => statusLabel.text;
-        public string StagesText => stagesLabel.text;
-        public string BreakdownText => breakdownLabel.text;
+        /// <summary>The line above the stage list: the selected solution, or that there is none.</summary>
+        public string SummaryText => summaryLabel.text;
+        /// <summary>The stage list as it is drawn, top to bottom.</summary>
+        public IReadOnlyList<StageLine> StageLines => lines;
+        /// <summary>Whether the tab says how to get a task, in the place of the stage list.</summary>
+        public bool HintShown => hintLabel.gameObject.activeSelf;
 
         public void Dispose()
         {
@@ -119,6 +280,7 @@ namespace Erupt.Plugins.Mtc
             plugin.SelectedSolutionChanged -= RefreshSelection;
             plugin.PreviewScopeChanged -= RefreshScope;
             plugin.PreviewStatusChanged -= OnPreviewStatus;
+            plugin.PreviewPlayingChanged -= RefreshPreview;
             if (recorder != null) recorder.OnRecordingComplete -= OnRecorded;
         }
 
@@ -138,6 +300,7 @@ namespace Erupt.Plugins.Mtc
             plugin.SelectedSolutionChanged += RefreshSelection;
             plugin.PreviewScopeChanged += RefreshScope;
             plugin.PreviewStatusChanged += OnPreviewStatus;
+            plugin.PreviewPlayingChanged += RefreshPreview;
             if (recorder != null) recorder.OnRecordingComplete += OnRecorded;
         }
 
@@ -175,6 +338,8 @@ namespace Erupt.Plugins.Mtc
                 recording ? "Stop recording" :
                 !Available ? "Record (not available)" : "Record pick & place");
             if (!Available && !Busy && !recording) statusLabel.text = UnavailableText;
+            // The server may come and go after the tab was built.
+            RefreshHint();
         }
 
         private void RefreshBusy()
@@ -185,8 +350,8 @@ namespace Erupt.Plugins.Mtc
                 client?.Phase == PickPlacePhase.Planning ? "Cancel planning" :
                 client?.Phase == PickPlacePhase.Executing ? "Cancel execution" : "Cancel");
             RefreshStages();
-            RefreshBreakdown();
             RefreshAttempts();
+            RefreshPreview();
         }
 
         // --- task / stages ------------------------------------------------------------
@@ -204,7 +369,6 @@ namespace Erupt.Plugins.Mtc
         private void OnExecutionFeedback(RosMessageTypes.EruptInterfaces.ExecuteSolutionFeedback _)
         {
             RefreshStages();
-            RefreshBreakdown();
         }
 
         private void RefreshAll()
@@ -212,9 +376,14 @@ namespace Erupt.Plugins.Mtc
             RefreshTask(); RefreshStages(); RefreshSolutions(); RefreshScope(); RefreshBusy();
         }
 
+        // What a preview says takes the status line; when it has no more to say (the preview
+        // is over), the line goes back to the task's own status.
         private void OnPreviewStatus()
         {
             if (!string.IsNullOrEmpty(plugin.PreviewStatus)) statusLabel.text = plugin.PreviewStatus;
+            else if (recorder == null || !recorder.IsRecording)
+                statusLabel.text = !Available && !Busy ? UnavailableText :
+                                   string.IsNullOrEmpty(client?.LastStatus) ? "Idle" : client.LastStatus;
         }
 
         private void RefreshTaskAndStages() { RefreshTask(); RefreshStages(); }
@@ -226,63 +395,239 @@ namespace Erupt.Plugins.Mtc
             taskLabel.text = string.IsNullOrEmpty(id) ? "No task" : string.IsNullOrEmpty(name) ? $"Task {id}" : name;
         }
 
-        /// <summary>Stage being executed: the one after the last finished sub-trajectory, or null.</summary>
-        private uint? ActiveStageId()
-        {
-            var c = client;
-            if (c == null || c.Phase != PickPlacePhase.Executing) return null;
-            var steps = plugin.SelectedSolution?.sub_trajectory;
-            if (steps == null || steps.Length == 0 || c.ExecutingSolutionId != plugin.SelectedSolutionId)
-                return c.LastExecutionFeedback?.stage_id;
-            int current = ActiveStep(c, steps.Length);
-            return current < steps.Length ? steps[current].info.stage_id : (uint?)null;
-        }
-
         // Feedback reports the step that just finished, so the running one is the next.
         private static int ActiveStep(PickPlaceClient c, int stepCount) =>
             c.LastExecutionFeedback == null ? 0 : (int)Math.Min(c.LastExecutionFeedback.sub_id + 1, (uint)stepCount);
 
         private void RefreshStages()
         {
-            var desc = client?.Description;
-            var stats = client?.Statistics;
-            if (desc?.stages == null || desc.stages.Length == 0) { stagesLabel.text = ""; return; }
+            lines.Clear();
+            BuildLines();
 
-            var statsById = new Dictionary<uint, StageStatisticsMsg>();
-            if (stats?.stages != null) foreach (var s in stats.stages) statsById[s.id] = s;
+            int shown = Math.Min(lines.Count, MaxStageRows);
+            for (int i = 0; i < shown; i++)
+            {
+                // A list longer than the tab has room for says how much of it is not drawn.
+                bool rest = lines.Count > MaxStageRows && i == shown - 1;
+                Draw(RowAt(i), rest ? new StageLine(0, $"+ {lines.Count - shown + 1} more", 0, StageState.Idle) : lines[i], rest);
+            }
+            for (int i = shown; i < rows.Count; i++)
+                if (rows[i].Root.activeSelf) rows[i].Root.SetActive(false);
+
+            summaryLabel.text = Summary(out bool failed);
+            summaryLabel.color = failed ? FailedColor : QuietTextColor;
+            RefreshHint();
+        }
+
+        // With nothing to list, the place of the list says how a task is given; not to a robot
+        // that cannot be given one, and not while one is on its way.
+        private void RefreshHint()
+        {
+            bool hint = lines.Count == 0 && summaryLabel.text.Length == 0 && Available && !Busy && string.IsNullOrEmpty(client?.TaskId);
+            if (hintLabel.gameObject.activeSelf != hint) hintLabel.gameObject.SetActive(hint);
+        }
+
+        // The line above the list. With a solution: which one, how long, what it costs.
+        // Without one, that there is none, which is what the counts under it are about.
+        private string Summary(out bool failed)
+        {
+            failed = false;
+            var c = client;
+            var selected = plugin.SelectedSolution;
+            if (selected != null)
+            {
+                var steps = selected.sub_trajectory ?? Array.Empty<SubTrajectoryMsg>();
+                return $"Solution {plugin.SelectedSolutionId}  ·  {steps.Length} {(steps.Length == 1 ? "step" : "steps")}" +
+                       $"  ·  cost {steps.Sum(s => s.info.cost):F2}";
+            }
+            if (plugin.SelectedSolutionId != null) return $"Fetching solution {plugin.SelectedSolutionId}...";
+            if (c == null || lines.Count == 0) return "";
+            if (c.SolutionIds.Count > 0) return "No solution selected";
+            if (c.Phase == PickPlacePhase.Planning) return "No solution yet";
+            failed = true;
+            return "No solution found";
+        }
+
+        // The list, top to bottom. What is on it depends on what there is to say:
+        //  - With a solution: the stages it goes through, in order. A container stage is one
+        //    line, and its own stages are listed under it only while the robot is in one of
+        //    them or the preview is scoped to it. No counts: the solution is there.
+        //  - Without one (planning, or planning found nothing): every stage of the task, with
+        //    what it solved and what failed, and a container that got nowhere opened down to
+        //    the stage that failed.
+        // Without a description the steps of the solution stand in for the stages.
+        private void BuildLines()
+        {
+            var c = client;
+            var steps = plugin.SelectedSolution?.sub_trajectory;
+            bool solved = steps != null && steps.Length > 0;
+            StageDescriptionMsg[] stages = c?.Description?.stages;
+            if (stages == null || stages.Length == 0)
+            {
+                if (!solved) return;
+                stages = steps.Select(s => s.info.stage_id).Distinct()
+                              .Select(id => new StageDescriptionMsg { id = id, parent_id = id, name = $"Stage {id}" }).ToArray();
+            }
+
+            var ids = new HashSet<uint>(stages.Select(s => s.id));
+            var parentOf = new Dictionary<uint, uint>();
             var children = new Dictionary<uint, List<StageDescriptionMsg>>();
-            var ids = new HashSet<uint>(desc.stages.Select(s => s.id));
             var roots = new List<StageDescriptionMsg>();
-            foreach (var stage in desc.stages)
+            foreach (var stage in stages)
             {
                 // Stage 0 (the Task wrapper) is never published, so the root container's parent is absent.
                 if (stage.id == stage.parent_id || !ids.Contains(stage.parent_id)) { roots.Add(stage); continue; }
+                parentOf[stage.id] = stage.parent_id;
                 if (!children.TryGetValue(stage.parent_id, out var list)) children[stage.parent_id] = list = new List<StageDescriptionMsg>();
                 list.Add(stage);
             }
-            var sb = new StringBuilder();
-            uint? active = ActiveStageId();
-            foreach (var rootStage in roots) AppendStage(sb, rootStage, children, statsById, 0, active);
-            stagesLabel.text = sb.ToString().TrimEnd();
+            // The task itself is named at the top of the tab; the list starts with its stages.
+            List<StageDescriptionMsg> top = roots.Count == 1 && children.TryGetValue(roots[0].id, out var under) ? under : roots;
+
+            // Whether a stage is another one or is nested under it, however deep.
+            bool Within(uint stage, uint ancestor)
+            {
+                for (int guard = 0; guard <= stages.Length; guard++)
+                {
+                    if (stage == ancestor) return true;
+                    if (!parentOf.TryGetValue(stage, out stage)) return false;
+                }
+                return false;
+            }
+
+            // First and last step of each stage; a container covers the steps of its stages.
+            var span = new Dictionary<uint, (int first, int last)>();
+            if (solved)
+                for (int i = 0; i < steps.Length; i++)
+                    for (uint stage = steps[i].info.stage_id, guard = 0; guard <= stages.Length; guard++)
+                    {
+                        span[stage] = span.TryGetValue(stage, out var known) ? (Math.Min(known.first, i), Math.Max(known.last, i)) : (i, i);
+                        if (!parentOf.TryGetValue(stage, out stage)) break;
+                    }
+
+            // Execution, as far as the feedback has told: sub_id indexes the solution's steps.
+            bool executing = c != null && c.Phase == PickPlacePhase.Executing;
+            bool tracking = solved && c != null && c.ExecutingSolutionId == plugin.SelectedSolutionId &&
+                            (executing || c.LastExecutionFeedback != null);
+            int done = !tracking || c.LastExecutionFeedback == null ? 0 : ActiveStep(c, steps.Length);
+            uint? running = !executing ? null :
+                            !tracking ? c.LastExecutionFeedback?.stage_id :
+                            done < steps.Length ? steps[done].info.stage_id : (uint?)null;
+            // The scope is the preview's, and nothing is previewed while the robot moves.
+            uint? scope = solved && !executing ? plugin.PreviewStageId : null;
+
+            var statsById = new Dictionary<uint, StageStatisticsMsg>();
+            if (!solved && c?.Statistics?.stages != null) foreach (var s in c.Statistics.stages) statsById[s.id] = s;
+            int Solved(uint id) => statsById.TryGetValue(id, out var s) ? s.solved?.Length ?? 0 : 0;
+            // num_failed counts the failures when the ids themselves are not sent.
+            int Failed(uint id) => statsById.TryGetValue(id, out var s) ? (int)Math.Max(s.num_failed, (uint)(s.failed?.Length ?? 0)) : 0;
+            bool FailedBelow(uint id) => children.TryGetValue(id, out var kids) && kids.Any(k => Failed(k.id) > 0 || FailedBelow(k.id));
+
+            bool Open(StageDescriptionMsg stage)
+            {
+                if (!children.TryGetValue(stage.id, out var kids)) return false;
+                if (!solved) return Solved(stage.id) == 0 && FailedBelow(stage.id);
+                if (!kids.Any(k => span.ContainsKey(k.id))) return false;
+                if (running is uint r) return r != stage.id && Within(r, stage.id);
+                return scope is uint p && Within(p, stage.id);
+            }
+
+            void Add(StageDescriptionMsg stage, int depth)
+            {
+                if (solved && !span.ContainsKey(stage.id)) return;      // no part of this solution
+                bool open = Open(stage);
+                if (!solved)
+                {
+                    int found = Solved(stage.id), failed = Failed(stage.id);
+                    lines.Add(new StageLine(stage.id, stage.name, depth,
+                        found == 0 && failed > 0 ? StageState.Blocked : StageState.Idle, found, failed));
+                }
+                else
+                {
+                    StageState state =
+                        running is uint r && Within(r, stage.id) ? (open ? StageState.RunningInside : StageState.Running) :
+                        tracking && span[stage.id].last < done ? StageState.Done :
+                        scope is uint p && Within(stage.id, p) ? StageState.InScope : StageState.Idle;
+                    // A container that stays closed stands for several steps, and says how many.
+                    int inside = !open && children.ContainsKey(stage.id) ? span[stage.id].last - span[stage.id].first + 1 : 0;
+                    lines.Add(new StageLine(stage.id, stage.name, depth, state, steps: inside > 1 ? inside : 0));
+                }
+                if (open) foreach (var child in children[stage.id]) Add(child, depth + 1);
+            }
+
+            foreach (var stage in top) Add(stage, 0);
         }
 
-        private static void AppendStage(StringBuilder sb, StageDescriptionMsg stage, Dictionary<uint, List<StageDescriptionMsg>> children,
-                                        Dictionary<uint, StageStatisticsMsg> statsById, int depth, uint? active)
+        private Row RowAt(int index)
         {
-            statsById.TryGetValue(stage.id, out var s);
-            bool isActive = active == stage.id;
-            sb.Append(' ', depth * 2);
-            if (isActive) sb.Append(ActiveMark).Append(ActivePointer);
-            sb.Append(stage.name);
-            if (isActive) sb.Append(ActiveEnd);
-            // How many solutions the stage found and how many attempts failed; the failures
-            // stand out, because that is the number looked for when no solution comes.
-            uint failed = s?.num_failed ?? 0;
-            sb.Append($"  {s?.solved?.Length ?? 0} solved  ");
-            sb.Append(failed > 0 ? $"{FailedMark}{failed} failed{MarkEnd}" : "0 failed");
-            sb.Append($"  {s?.total_compute_time ?? 0:F1} s\n");
-            if (children.TryGetValue(stage.id, out var kids))
-                foreach (var k in kids) AppendStage(sb, k, children, statsById, depth + 1, active);
+            while (rows.Count <= index)
+            {
+                var row = new Row();
+                RectTransform rect = UiBuilder.CreatePanel("Stage", stageList, Color.clear);
+                row.Root = rect.gameObject;
+                row.Plate = rect.GetComponent<Image>();
+                row.Plate.raycastTarget = false;
+                var element = rect.gameObject.AddComponent<LayoutElement>();
+                element.minHeight = SmallestRowHeight;
+                element.preferredHeight = RowHeight;
+
+                RectTransform rail = UiBuilder.CreatePanel("Rail", rect, IdleRailColor);
+                rail.anchorMin = Vector2.zero;
+                rail.anchorMax = new Vector2(0f, 1f);
+                rail.pivot = new Vector2(0f, 0.5f);
+                rail.sizeDelta = new Vector2(RailWidth, 0f);
+                row.Rail = rail.GetComponent<Image>();
+                row.Rail.raycastTarget = false;
+
+                row.Name = UiBuilder.CreateLabel("Name", rect, "", 20f);
+                row.Name.alignment = TMPro.TextAlignmentOptions.Left;
+                row.Name.raycastTarget = false;
+                row.Name.richText = false;                       // a stage's name is the server's, shown as it is
+                UiBuilder.Stretch(row.Name.rectTransform);
+                UiBuilder.FitText(row.Name);
+
+                row.Note = UiBuilder.CreateLabel("Note", rect, "", 16f);
+                row.Note.alignment = TMPro.TextAlignmentOptions.Right;
+                row.Note.raycastTarget = false;
+                row.Note.color = QuietTextColor;
+                row.Note.rectTransform.anchorMin = new Vector2(1f, 0f);
+                row.Note.rectTransform.anchorMax = Vector2.one;
+                row.Note.rectTransform.pivot = new Vector2(1f, 0.5f);
+                row.Note.rectTransform.sizeDelta = new Vector2(NoteWidth, 0f);
+                row.Note.rectTransform.anchoredPosition = new Vector2(-8f, 0f);
+                UiBuilder.FitText(row.Note);
+                rows.Add(row);
+            }
+            return rows[index];
+        }
+
+        private static void Draw(Row row, StageLine line, bool quiet = false)
+        {
+            if (!row.Root.activeSelf) row.Root.SetActive(true);
+            bool running = line.State == StageState.Running;
+            row.Plate.color = running ? SelectedColor : line.State == StageState.InScope ? ScopePlateColor : Color.clear;
+            row.Rail.color =
+                running || line.State == StageState.RunningInside ? RunningColor :
+                line.State == StageState.Done ? DoneColor :
+                line.State == StageState.InScope ? ScopeColor :
+                line.State == StageState.Blocked ? FailedColor : IdleRailColor;
+            row.Rail.enabled = !quiet;
+
+            row.Name.text = line.Name;
+            row.Name.fontStyle = running ? TMPro.FontStyles.Bold : TMPro.FontStyles.Normal;
+            row.Name.color =
+                quiet || line.State == StageState.Done ? QuietTextColor :
+                line.State == StageState.Blocked ? FailedColor : TextColor;
+
+            // The failures stand out, because that is the number looked for when no solution comes.
+            string note = line.Failed > 0
+                ? (line.Solved > 0 ? $"{line.Solved} solved  " : "") + $"{FailedMark}{line.Failed} failed{MarkEnd}"
+                : line.Note;
+            row.Note.text = note;
+            var offsetMin = new Vector2(NameInset + line.Depth * IndentStep, 0f);
+            var offsetMax = new Vector2(note.Length == 0 ? -8f : -(NoteWidth + 16f), 0f);
+            if (row.Name.rectTransform.offsetMin != offsetMin) row.Name.rectTransform.offsetMin = offsetMin;
+            if (row.Name.rectTransform.offsetMax != offsetMax) row.Name.rectTransform.offsetMax = offsetMax;
         }
 
         // --- solutions ----------------------------------------------------------------
@@ -315,35 +660,62 @@ namespace Erupt.Plugins.Mtc
                 var image = button.GetComponent<Image>();
                 if (image != null) image.color = id == selected ? SelectedColor : IdleColor;
             }
-            RefreshBreakdown();
             RefreshStages();
+            RefreshPreview();
+        }
+
+        // --- preview ------------------------------------------------------------------
+
+        // The same button starts the preview and, while one plays, stops it.
+        private void OnPreview()
+        {
+            if (plugin.IsPreviewing) plugin.StopPreview(plugin.ActiveSession?.Robot);
+            else plugin.PreviewSelected();
+        }
+
+        private void RefreshPreview()
+        {
+            // A preview is also stopped when the scene goes, after the panel has gone.
+            if (previewButton == null) return;
+            bool playing = plugin.IsPreviewing;
+            UiBuilder.SetButtonText(previewButton, playing ? StopPreviewText : PreviewText);
+            UiBuilder.SetInteractable(previewButton, playing || plugin.CanPreviewSelected);
+            var image = previewButton.GetComponent<Image>();
+            if (image != null) image.color = playing ? SelectedColor : IdleColor;
         }
 
         // --- preview scope and stage attempts ---------------------------------------------
 
-        /// <summary>Cycle the preview verb's scope: the whole solution, then each stage with steps in it.</summary>
+        /// <summary>Cycle what the preview plays: the whole solution, then each stage with steps in it.</summary>
         private void NextScope()
         {
-            var stages = plugin.PreviewableStages;
+            List<uint> stages = ScopeChoices();
             if (stages.Count == 0) { plugin.SetPreviewStage(null); return; }
-            int index = plugin.PreviewStageId is uint current ? stages.ToList().IndexOf(current) : -1;
+            int index = plugin.PreviewStageId is uint current ? stages.IndexOf(current) : -1;
             index = index + 1 >= stages.Count ? -1 : index + 1;
             plugin.SetPreviewStage(index < 0 ? null : stages[index]);
+        }
+
+        // The stages the scope goes through. One that holds every step (the task's own
+        // container) is the whole solution under another name, and would only cost a press.
+        private List<uint> ScopeChoices()
+        {
+            int count = plugin.SelectedSolution?.sub_trajectory?.Length ?? 0;
+            return plugin.PreviewableStages
+                .Where(id => !(plugin.TryGetStageSteps(id, out int first, out int last) && first == 0 && last == count - 1))
+                .ToList();
         }
 
         private void RefreshScope()
         {
             var c = client;
-            string text = "Preview: whole solution";
-            if (plugin.PreviewStageId is uint stage)
-            {
-                string name = c?.StageName(stage) ?? $"stage {stage}";
-                text = plugin.TryGetStageSteps(stage, out int first, out int last)
-                    ? $"Preview: {name} ({(first == last ? $"step {first + 1}" : $"steps {first + 1}-{last + 1}")})"
-                    : $"Preview: {name}";
-            }
+            // Which steps that is, the list shows: the stages the preview plays are marked there.
+            string text = plugin.PreviewStageId is uint stage
+                ? $"Plays: {c?.StageName(stage) ?? $"stage {stage}"}"
+                : WholeSolutionText;
             UiBuilder.SetButtonText(scopeButton, text);
-            UiBuilder.SetInteractable(scopeButton, plugin.PreviewableStages.Count > 0);
+            UiBuilder.SetInteractable(scopeButton, plugin.PreviewStageId != null || ScopeChoices().Count > 0);
+            RefreshStages();
             RefreshAttempts();
         }
 
@@ -379,45 +751,6 @@ namespace Erupt.Plugins.Mtc
                 attempts[attemptIndex].Failed ? $"Attempt: #{attempts[attemptIndex].Id} failed ({attemptIndex + 1}/{attempts.Count})"
                                               : $"Attempt: #{attempts[attemptIndex].Id} partial ({attemptIndex + 1}/{attempts.Count})";
             UiBuilder.SetButtonText(attemptButton, text);
-        }
-
-        private void RefreshBreakdown()
-        {
-            var selected = plugin.SelectedSolution;
-            breakdownLabel.text = selected != null ? Breakdown(selected) :
-                plugin.SelectedSolutionId != null ? $"Fetching solution {plugin.SelectedSolutionId}..." : "";
-        }
-
-        // One line per sub-trajectory, in execution order: sub_id from the feedback indexes this list.
-        private string Breakdown(SolutionMsg sol)
-        {
-            var c = client;
-            var steps = sol.sub_trajectory ?? Array.Empty<SubTrajectoryMsg>();
-            bool tracking = c != null && c.ExecutingSolutionId == plugin.SelectedSolutionId &&
-                            (c.Phase == PickPlacePhase.Executing || c.LastExecutionFeedback != null);
-            int done = !tracking || c.LastExecutionFeedback == null ? 0 : ActiveStep(c, steps.Length);
-            bool running = tracking && c.Phase == PickPlacePhase.Executing;
-
-            var sb = new StringBuilder();
-            sb.Append($"Solution {plugin.SelectedSolutionId}  cost {steps.Sum(s => s.info.cost):F3}  {steps.Length} steps\n");
-            for (int i = 0; i < steps.Length; i++)
-            {
-                var info = steps[i].info;
-                string name = c?.StageName(info.stage_id) ?? $"Stage {info.stage_id}";
-                int pts = steps[i].trajectory?.joint_trajectory?.points?.Length ?? 0;
-                bool isActive = running && i == done;
-                bool isDone = tracking && i < done;
-                // The step in hand is bright and pointed at; the ones behind it are dimmed and say so.
-                if (isActive) sb.Append(ActiveMark);
-                else if (isDone) sb.Append(DoneMark);
-                sb.Append(isActive ? ActivePointer : "  ");
-                sb.Append($"{i + 1}. {name}  cost={info.cost:F3}  pts={pts}");
-                if (!string.IsNullOrEmpty(info.planner_id)) sb.Append($"  [{info.planner_id}]");
-                if (isActive) sb.Append(ActiveEnd);
-                else if (isDone) sb.Append(DoneSuffix).Append(MarkEnd);
-                sb.Append('\n');
-            }
-            return sb.ToString().TrimEnd();
         }
     }
 }
