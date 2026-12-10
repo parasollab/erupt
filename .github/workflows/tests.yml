@@ -203,6 +203,9 @@ jobs:
         run: |
           mkdir -p test-results
           status=0
+          # The editor needs room for the Library folder; the step that frees it has not always
+          # taken the same time, so what is left is written here.
+          echo "Free space before the tests:"; df -h "$PWD"
           for mode in EditMode PlayMode; do
             report="$PWD/test-results/$mode.xml"
             log="$PWD/test-results/$mode.log"
@@ -223,6 +226,7 @@ jobs:
               # whose tests pass costs a re-run by hand otherwise.
               echo "::group::$mode, attempt $attempt: the editor exited with code $code and wrote no test report. The end of its log:"
               tail -n 120 "$log" 2>/dev/null || echo "(the editor wrote no log either)"
+              echo "Free space now:"; df -h "$PWD"
               echo "::endgroup::"
               if [ "$attempt" -eq 1 ]; then
                 echo "::warning::$mode: the editor exited with code $code without a test report (the end of its log is above). Trying once more."
