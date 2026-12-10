@@ -111,6 +111,19 @@ namespace Erupt.Plugins.Mtc
         private bool isPlaying;
         /// <summary>True while a preview is animating the robot (or holding its end state).</summary>
         public bool IsPlaying => isPlaying;
+        /// <summary>
+        /// Raised when a preview starts and when it is over (it ended, was stopped, or gave way
+        /// to an execution); <see cref="IsPlaying"/> has the new answer and the robot and the
+        /// objects the preview moved are back where they were.
+        /// </summary>
+        public event System.Action OnPlayingChanged;
+
+        private void SetPlaying(bool playing)
+        {
+            if (isPlaying == playing) return;
+            isPlaying = playing;
+            OnPlayingChanged?.Invoke();
+        }
         private Coroutine playRoutine;
         private string[] savedNames;
         private float[] savedPositions;
@@ -360,14 +373,16 @@ namespace Erupt.Plugins.Mtc
 
         public void Stop()
         {
+            bool was = isPlaying;
             isPlaying = false;
             if (playRoutine != null) { StopCoroutine(playRoutine); playRoutine = null; }
             RestorePose();
+            if (was) OnPlayingChanged?.Invoke();
         }
 
         private IEnumerator PlayRoutine(SolutionMsg solution, int firstStep, int lastStep, bool useStartScene)
         {
-            isPlaying = true;
+            SetPlaying(true);
             // The preview drives the joints from here on: a live mirror of the real robot lets go.
             Robot.TakeControl();
             savedNames = Robot.GetJointStateNames();
@@ -423,8 +438,8 @@ namespace Erupt.Plugins.Mtc
             finally
             {
                 RestorePose();
-                isPlaying = false;
                 playRoutine = null;
+                SetPlaying(false);
             }
         }
 

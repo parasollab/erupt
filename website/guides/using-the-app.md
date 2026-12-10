@@ -33,7 +33,8 @@ Controls live in three places, called tiers. Nothing else in the app is a menu.
     everything you added
   - **MoveIt**: planner, attempts and allowed time, and whether the robot mirrors the ROS
     robot's joints
-  - **MTC**: the pick-and-place recorder, the stage tree and the best solutions
+  - **MTC**: the pick-and-place recorder, the best solutions and the stages of the one you
+    selected
   - **Demonstrations**: record, replay and publish
   - **Settings**: the ROS address, the collision haptics and the guide (see below)
 
@@ -68,7 +69,7 @@ Tier 3, the panel, tab by tab:
       <figcaption><strong>MoveIt.</strong> Press a setting to step through its values. <strong>Plan</strong> and <strong>Reset start/goal</strong> are greyed out until a start and a goal are set.</figcaption>
     </figure>
     <figure>
-      <img width="1055" height="750" src="../images/panel-mtc.webp" alt="The MTC tab before a task: No task, Record pick and place, READY, and the greyed-out buttons Preview: whole solution, Attempt and Cancel." loading="lazy">
+      <img width="1055" height="750" src="../images/panel-mtc.webp" alt="The MTC tab before a task. Along the top: No task, and READY. On the left: Record pick and place and the greyed-out buttons Preview, Plays: whole solution, Attempt and Cancel. On the right: Record a pick and place to see its stages here." loading="lazy">
       <figcaption><strong>MTC.</strong> Before a task is recorded, only <strong>Record pick &amp; place</strong> can be pressed.</figcaption>
     </figure>
     <figure>
@@ -145,9 +146,25 @@ kept.
 
 For a pick-and-place task, open the MTC tab and press **Record pick &
 place**. Grab the object and let it go where it should end up. ERUPT sends the task to MoveIt
-Task Constructor and lists the best three solutions it finds. Select one to see its stages,
-preview the whole solution or one stage at a time, and execute it. For a stage that failed,
-the tab shows the planner's reason.
+Task Constructor and lists the best three solutions it finds on the left of the tab. Select
+one, and its stages are listed on the right in the order the robot goes through them. A stage
+that is made of several steps, such as *pick object*, is one line.
+
+<figure class="guide-shot">
+  <a href="../images/panel-mtc-solution.webp"><img width="1600" height="1137" src="../images/panel-mtc-solution.webp" alt="The MTC tab with a task. Along the top: pick and place, and PLANNED: 5 solutions. On the left: Record pick and place, three solutions with the first selected, Preview, Plays: whole solution, Attempt and Cancel. On the right: Solution 7, 19 steps, cost 11.82, and under it seven stages from applicability test to move home; pick object says 8 steps and place object 6 steps." loading="lazy"></a>
+  <figcaption>A task with its solutions. The list on the right is the selected solution, one line for each stage.</figcaption>
+</figure>
+
+Press **Preview** on the tab to watch the selected solution, and **Stop preview** when you
+have seen enough. **Plays: whole solution** chooses what the preview plays, the whole solution
+or one stage of it; the list marks the stages it plays and opens the stage you chose.
+
+To run the solution, use **Execute** on the menu of its purple sphere, at the robot's hand
+(that menu has **Preview** as well). The panel opens in front of you and may stand in front
+of that menu: close the panel with **Menu**, or carry it aside by the bar along its top.
+While the robot executes the solution, the list follows it: the stage the robot is in is highlighted, and the stages it has finished are
+dimmed. When no solution is found, each stage says how many solutions it found and how often
+it failed, and **Attempt** shows a failed attempt with the planner's reason.
 
 <div class="shot-pair">
   <figure class="guide-shot">

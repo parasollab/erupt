@@ -5,6 +5,64 @@ All notable changes to `com.erupt.plugin.mtc` are documented here. The format fo
 
 ## [Unreleased]
 
+### Added (preview from the tab)
+
+- **Preview** on the MTC tab plays the selected solution (or the stage of it the tab is set
+  to play), and reads **Stop preview** while a preview plays, which stops it
+  (`SolutionsTab.PreviewButton`, `MtcPlugin.PreviewSelected`, `CanPreviewSelected`,
+  `IsPreviewing`, `PreviewPlayingChanged`). Until now a solution could only be previewed from
+  the menu of its handle at the robot's end effector. The panel the tab is on opens in front
+  of the user, so that menu came up behind the panel, where it could be neither seen properly
+  nor pressed, and the tab's own button that read "Preview: whole solution" only chose what a
+  preview would play.
+- That button now reads "Plays: whole solution" or "Plays: pick object": it says what
+  **Preview** plays and is not taken for the preview itself.
+- While a solution's preview plays, the menu of its handle offers **Stop Preview** in the
+  place of **Preview** (`MtcPlugin.IsPreviewPlaying`), as MoveIt's plans do.
+- `MtcSolutionPlayer.OnPlayingChanged` is raised when a preview starts and when it is over.
+
+### Fixed (preview status)
+
+- The tab's status line kept reading "Previewing solution 7..." after the preview was over.
+  It goes back to the task's own status when the preview ends or is stopped; what a preview
+  found out (why an attempt failed, why nothing could be played) stays.
+
+### Changed (the tab's layout)
+
+- The MTC tab is laid out in two columns under a line with the task's name and the status:
+  the controls on the left, one list of the task's stages on the right. It used to be one
+  column of text: the stage tree with three numbers on every line, then the buttons, then a
+  line for every step of the selected solution with its cost, its number of points and its
+  planner. The server's pick-and-place task has 25 stages and 19 steps, which is about 45
+  lines in a panel with room for 20: they ran over the buttons and out of the panel.
+- With a solution selected, the list is the stages that solution goes through, in order, with
+  no counts. A container stage ("pick object") is one line that says how many steps it stands
+  for; its own stages are listed under it only while the robot is in one of them or the
+  preview is scoped to it. The line above the list reads "Solution 7 · 19 steps · cost 11.82".
+- Without a solution (while planning, or when planning found none) the list is every stage
+  with what it solved and how often it failed ("3 solved  1 failed", the failures in a warm
+  colour). A stage that solved nothing and failed is drawn in that colour, and a container
+  that got nowhere is opened down to it.
+- State is drawn, not written: a mark at the left of each line (green for the stage the robot
+  is in and, fainter, for the finished ones; blue for the stages the preview plays; warm for
+  a stage that failed), a plate behind the stage the robot is in, and dimmed names for the
+  finished stages. The ">" pointer and "· done" are gone, and so are
+  `SolutionsTab.ActivePointer`, `DoneSuffix`, `StagesText` and `BreakdownText`; the list can
+  be read from `SolutionsTab.StageLines` (name, depth, `StageState`, counts) and the line above
+  it from `SummaryText`.
+- A list with more lines than the tab has room for is drawn smaller, and one with more than
+  `SolutionsTab.MaxStageRows` lines ends in "+ N more".
+- Before a task, the place of the list says "Record a pick & place to see its stages here."
+- The button that chooses what a preview plays names the stage without its step numbers
+  (they are gone with the numbered steps), and so does the status of a scoped preview. It no
+  longer stops at a stage that holds every step of the solution, which was the whole solution
+  a second time.
+- The tab counts as interactive the buttons that can be pressed right now
+  (`SolutionsTab.InteractiveElementCount`), as the tier 2 menu does: **Record** and **Cancel**
+  are never offered together, so with **Preview** the tab offers seven at most.
+- The status of an execution reads "EXECUTING: step 6/19 done", without the name of the
+  stage, which the list shows.
+
 ### Fixed
 
 - The MTC tab's task and status lines are kept inside the panel when a task name, an object

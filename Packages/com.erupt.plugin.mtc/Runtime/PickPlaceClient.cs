@@ -350,9 +350,8 @@ namespace Erupt.Plugins.Mtc
             if (feedback == null) return;
             LastExecutionFeedback = feedback;
             OnExecutionFeedback?.Invoke(feedback);
-            string stage = StageName(feedback.stage_id);
-            SetStatus($"EXECUTING: step {feedback.sub_id + 1}/{feedback.sub_no} done" +
-                      (string.IsNullOrEmpty(stage) ? "" : $" ({stage})"));
+            // Which stage that is, the tab's stage list shows.
+            SetStatus($"EXECUTING: step {feedback.sub_id + 1}/{feedback.sub_no} done");
         }
 
         // --- cancel ---------------------------------------------------------------------
