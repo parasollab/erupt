@@ -23,6 +23,7 @@ Every package can be added to another project by git URL
 ```
 Erupt.Interaction.Core  ←  Erupt.Interaction.Backends.{OpenXR, Desktop}
 Erupt.Interaction.Core  ←  Erupt.Ui  ←  Erupt.Interaction.Backends.OpenXR (raycaster installer), .Desktop (tier placement in the view)
+Erupt.Interaction.Backends.OpenXR  ←  Erupt.Interaction.Backends.Meta  →  Oculus.VR (only when the Meta XR Core SDK is installed; nothing references it)
 Erupt.Ros               →  ROSTCPConnector, .Messages, .MessageGeneration
 Erupt.Robot             →  Erupt.Interaction.Core, Erupt.Ros
 Erupt.Environment       →  Erupt.Interaction.Core, Erupt.Ui, XRI
@@ -55,7 +56,9 @@ Every type lives in an `Erupt.*` namespace, by default its assembly's root names
 The interaction backends target Meta Quest: `OpenXR` holds the controller and hand-tracking
 backends, `Desktop` is the mouse and keyboard backend for working in the editor without a
 headset (see *Without a headset*). Feature code names neither a device nor the Meta SDK; it
-asks the input source for capabilities.
+asks the input source for capabilities. What needs the Meta SDK at the backend layer (the
+user's hands drawn on the controllers) is a third backend assembly, `Meta`, which carries a
+version define on `com.meta.xr.sdk.core` and is left out of a project without it.
 
 ## The ERUPT root (EruptCore.prefab)
 
@@ -76,7 +79,7 @@ that is there whenever it can work. See the design guidelines, *No modes*.
 
 - **Tier 1** (`TierOneBar`) holds **Menu**, **Undo**, **Redo** (and a slot kept for voice).
   Menu raises `MenuControl.Pressed`, which the rig answers with `ToggleTierThree`: the same
-  toggle the router's `Activate` intent drives (the controller's Menu button, the hand menu
+  toggle the router's `Activate` intent drives (the controller's Menu button or X, the hand menu
   gesture, the desktop panel key). The bar's canvas is as wide as its buttons
   (`TierOneBar.SizeFor`).
 - **Tier 2** (`ContextualMenuView` over `ContextualMenuModel` and the `VerbRegistry`): see
@@ -257,6 +260,65 @@ On the XR rig (`KitchenFR3`): an `XriControllerBackend` under each controller, a
 anchor on the left controller or the left wrist. XRI's `XRInputModalityManager` swaps the
 controller and hand objects as the user picks controllers up or puts them down. Each
 controller backend adds its own `RefusalHaptics`.
+
+**Two buttons for Activate.** The left backend's activate action is the Menu button, which a
+first-time user cannot find: it is small, flush, out of sight under the headset, and has no
+touch sensor for the hand on the controller to show a thumb on. `XriControllerBackend` therefore
+also binds the lower face button of the same controller (the `PrimaryButton` usage on the hand
+the activate action names: X on the left), which is raised, nearest the resting thumb, and
+shown by the hand. The binding is made in code, so every rig with an activate action has it;
+a backend with no activate action gets none, or one press would be two intents. Both buttons in
+one frame are one Activate. `activateOnFaceButton` switches the second one off. The upper face
+button is left to the scene: the reference app's `ResetKitchenScene` loads the scene again
+with it.
+
+**The user's hands on the controllers.** `ControllerHands` (Meta backend, on the Camera
+Offset) draws a hand on each held controller, posed by the headset from the controller's
+touch sensors and buttons (Meta's Capsense). It is the one place that turns the feature on:
+it writes `controllerDrivenHandPosesType` on the scene's `OVRManager` while it is enabled and
+puts the old value back after, and where a scene has no manager it adds one, because the
+SDK's input state is refreshed there.
+
+- **What is drawn.** A variant of Meta's OVRHandPrefab per side, a child of the Camera
+  Offset that places itself from the runtime's root pose, and Meta's OVRControllerPrefab on
+  an object the component moves to the SDK's controller pose every frame. The hand is shaped
+  around that model at that pose. The rig's controller object follows the pointer pose (XRI
+  binds it first), so its visual is not where the hand expects a controller: it is hidden
+  while Meta's model is shown and is back when the hand is not. The rig's controller object
+  itself, with the rays and the tier 1 anchor, is not touched.
+- **When.** `ControllerHandsPolicy` (OpenXR backend, plain facts in, no device code) shows
+  the hand when the rig's controller object is active, the headset reports the controller
+  held and has a hand pose, and XR Hands does not report the hand as tracked. The rig's
+  controller object is the signal `OpenXrHandBackend` and `WristAnchor` already yield to, so
+  the three agree on "on the controller". With the rig on tracked hands nothing of the
+  feature runs, and a hand that XR Hands tracks is left to the rig's hand visual, which draws
+  whatever XR Hands tracks. "Held, with a pose" is kept for `hideDelay` so that a dropped
+  frame does not swap the controller model; everything else acts at once.
+- **The hand variants.** Which hand, skeleton and mesh OVRHandPrefab stands for are fields
+  the SDK keeps to itself, so they are overrides in two prefab variants, which
+  `ControllerHandsSetup` (ERUPT > XR Rig > Add Controller Hands) makes in the project: a
+  variant of a prefab that is not installed would be a broken asset in core. It stores every
+  override, also where the value equals what the editor shows, because `OVRHand` corrects the
+  types of a loaded prefab in memory and a build is sure to get only what is stored.
+- **The look.** The hand is there to show where the fingers are, not to be looked at, and a
+  solid hand a few centimetres from the eyes hides the controller, the tier 1 bar and
+  whatever the user points at. So it is drawn with `Erupt/Controller Hand`: a faint fill and
+  a bright edge where the surface turns away from the eye, which on a hand is its outline. A
+  depth-only pass comes first, or the far side of the hand and the fingers behind one another
+  would all blend; the queue is after the world-space UI, so a menu behind the hand is drawn
+  before the hand's depth is written and shows through it; and the blend adds to the frame's
+  alpha, so the hand also shows over passthrough. The colours are serialized on the component
+  and written to one material, shared by both hands, every frame. Meta's mesh renderer puts
+  back the material it knows whenever it sees another, so it is told (`SetMaterial`). The
+  shader is for the Universal Render Pipeline; where it is not supported, and with
+  `translucentHands` off, the hand keeps the prefab's own material.
+- **What the hand cannot show.** The runtime poses the fingers from the controller's touch
+  sensors (trigger, thumb rest, stick, the two face buttons) and from the trigger and grip
+  values. The Menu button and the Meta button have no touch sensor, so a thumb on either is
+  not shown; the SDK's touch inputs (`OVRInput.Touch`) list what there is. This is why X
+  opens the panel too (*Two buttons for Activate*).
+- **In the editor** the Meta plugin does not run and the component does nothing. Its log
+  line per side (`[ControllerHands]`) is how a headset says why a hand is not there.
 
 **Where tier 1 sits on the controller.** The controller's transform is its pointing pose (the
 ray leaves its origin along +Z, +Y is up with the thumb on top). `WristAnchor` puts the anchor

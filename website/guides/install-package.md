@@ -77,6 +77,10 @@ floor and a table.
 - **Your own XR rig.** The Starter Scene's rig comes from the XR Interaction Toolkit samples.
   To use another rig, add an `XriControllerBackend` to each controller and an
   `OpenXrHandBackend` for each hand, as the Starter Scene does.
+- **Your hands on the controllers.** With the Meta XR Core SDK in the project,
+  **ERUPT > XR Rig > Add Controller Hands** makes a rig draw your hand on each controller you
+  hold, as [the app does](using-the-app.md#controllers-and-hands). It adds one component to
+  the rigs of the open scenes and two hand prefabs to `Assets/Prefabs/ControllerHands`.
 
 The reference page
 [Using ERUPT in your own project](../../Packages/com.erupt.core/Documentation~/installation.md)

@@ -79,10 +79,36 @@ presses.
 Not on the desktop: two-handed scaling, a second pointer (two arms cannot be dragged at
 once), hand tracking and haptics.
 
+## Controllers and hands
+
+The XR rig carries an `XriControllerBackend` per controller, an `OpenXrHandBackend` per hand
+and a `WristAnchor`; XRI's `XRInputModalityManager` changes between controllers and tracked
+hands as the user picks the controllers up or puts them down. The tier 3 panel opens from
+the Menu button and from X on the same controller, which a first-time user finds more
+easily (`activateOnFaceButton` on the backend).
+
+With the Meta XR Core SDK (`com.meta.xr.sdk.core`) in the project, a held controller is drawn
+in the user's hand, with fingers that follow the touch sensors and the buttons (Meta's
+Capsense). **ERUPT > XR Rig > Add Controller Hands** puts the `ControllerHands` component on
+the rigs of the open scenes and makes the two hand prefabs it needs in
+`Assets/Prefabs/ControllerHands`. On the component:
+
+- `showControllerHands` switches it off for a scene;
+- `pose` is conforming (the hand wraps Meta's controller model) or natural (no controller);
+- `createManagerIfMissing` adds an `OVRManager` to a scene that has none, which the hands need;
+- `translucentHands` draws them as a faint fill with a bright outline (Universal Render
+  Pipeline), set by `fillColor`, `outlineColor` and `outlineSharpness`; off gives Meta's
+  solid hand.
+
+It turns the feature on from code, so no `OVRManager` has to be edited. It shows nothing in
+the editor or over Link: it needs a build on the headset. Without the Meta SDK the assembly
+that holds it is not compiled, and core works as before. `Documentation~/architecture.md`,
+*The user's hands on the controllers*.
+
 ## Layout
 
 ```
-Runtime/Interaction   Erupt.Interaction.Core (+ UserSettings; Backends/OpenXR incl. WristAnchor, CollisionHaptics; Backends/Desktop: DesktopMouseBackend, DesktopControls)
+Runtime/Interaction   Erupt.Interaction.Core (+ UserSettings; Backends/OpenXR incl. WristAnchor, CollisionHaptics, ControllerHandsPolicy; Backends/Desktop: DesktopMouseBackend, DesktopControls; Backends/Meta: ControllerHands and its shader, only with the Meta XR Core SDK)
 Runtime/Ros           Erupt.Ros          IRosBus, RosBus, LiveRosBus, RosName, NamespacedRosBus, conversions; IRosEndpoint (where the bus connects, and ConnectTo), RosAddress
 Runtime/Robot         Erupt.Robot        RobotProfile, RobotInstance, RobotRegistry (any number of robots), DirectArticulationIKController, RobotInteractionController + RobotIntentDispatcher, trajectory replay, RobotGhosts
 Runtime/Environment   Erupt.Environment  EnvironmentRegistry/Object, obstacle factory + undoable commands, grab transformers, the arrows and rings round the selected obstacle (ObstacleGizmo)
@@ -90,6 +116,7 @@ Runtime/Ui            Erupt.Ui           tier UI building blocks (UiBuilder incl
 Runtime/Plugins       Erupt.Plugins      IEruptPlugin, PluginHost, IEruptContext, PlanningPlugin, DemonstrationPlugin; RosConnectionSection + RosEndpointSetting (the ROS address on the Settings tab)
 Editor                Erupt.Core.Editor  plugin generator and templates, Robot Setup (Editor/RobotSetup), RobotProfileCreator
 Editor/Setup          Erupt.Setup.Editor the offer to add missing packages, Project Setup, Collada materials for the project's render pipeline (references no other package)
+Editor/Meta           Erupt.Interaction.Backends.Meta.Editor  ERUPT > XR Rig > Add Controller Hands (only with the Meta XR Core SDK)
 Samples~/StarterScene the Starter Scene sample: ERUPT root, XR rig, the three plugins, a floor and a table, no robot
 Prefabs/EruptCore     the ERUPT root: PluginHost + SelectionService/Highlighter/RouterBinding + EnvironmentRegistry + TierUiRig + the desktop controls
 Tests/Support         Erupt.TestSupport  FakeRosBus, FakeRobotModel, FakeRobots, TestInteractionSource, IdleRosConnection (UNITY_INCLUDE_TESTS)

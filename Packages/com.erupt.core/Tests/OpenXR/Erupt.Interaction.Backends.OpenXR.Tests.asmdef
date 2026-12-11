@@ -6,6 +6,7 @@
         "Erupt.Interaction.Core",
         "Erupt.Ui",
         "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
         "Unity.XR.Hands",
         "UnityEngine.UI",
         "Unity.TextMeshPro",

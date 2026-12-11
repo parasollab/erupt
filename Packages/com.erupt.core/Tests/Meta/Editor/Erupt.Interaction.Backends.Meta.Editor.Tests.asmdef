@@ -1,0 +1,36 @@
+{
+    "name": "Erupt.Interaction.Backends.Meta.Editor.Tests",
+    "rootNamespace": "Erupt.Editor.Tests",
+    "references": [
+        "Erupt.Interaction.Backends.OpenXR",
+        "Erupt.Interaction.Backends.Meta",
+        "Erupt.Interaction.Backends.Meta.Editor",
+        "Oculus.VR",
+        "Unity.XR.Hands",
+        "Unity.XR.Interaction.Toolkit",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "ERUPT_META_XR_CORE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.meta.xr.sdk.core",
+            "expression": "",
+            "define": "ERUPT_META_XR_CORE"
+        }
+    ],
+    "noEngineReferences": false
+}
