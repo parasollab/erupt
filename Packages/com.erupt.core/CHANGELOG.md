@@ -6,6 +6,55 @@ All notable changes to `com.erupt.core` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (X opens the panel)
+
+- The lower face button of the controller that has the Menu button (X on the left controller)
+  raises Activate as well, so it opens and closes the tier 3 panel as the Menu button does.
+  The Menu button is small and flush, cannot be seen with the headset on, and has no touch
+  sensor, so the hand drawn on the controller cannot show a thumb on it; X is found by feel
+  and the hand shows the thumb arriving. The Menu button works as before.
+- `XriControllerBackend` makes the second binding itself, on the hand its activate action
+  names, so every rig with an activate action has it and no scene had to change. A backend
+  without an activate action (the right controller's) gets none. `activateOnFaceButton`
+  switches it off. The upper face button (Y) is not touched.
+
+### Added (the user's hands on the controllers)
+
+- While a controller is held, the user sees a hand around it whose fingers follow the touch
+  sensors and the buttons, as in the Quest home (Meta's Capsense, "controller-driven hand
+  poses" in the SDK). `ControllerHands`, on the XR Origin's Camera Offset, turns the feature
+  on from code, on whichever `OVRManager` the scene has, and puts the manager's own setting
+  back when it is disabled; no scene or prefab has to be edited for it. A scene without an
+  `OVRManager` gets one with the SDK's defaults (`createManagerIfMissing`), because the SDK
+  refreshes its input state there.
+- The hand is a variant of Meta's OVRHandPrefab, shown only while the controller is held and
+  placed by the runtime's root pose. The controller in it is Meta's OVRControllerPrefab at the
+  pose Meta's rig gives it, which is the pose the hand is shaped around; the rig's own
+  controller visual is hidden for as long, so the controller is not drawn twice. Rays, grabs
+  and the tier 1 anchor stay on the rig's controller object.
+- `showControllerHands` switches it off for a scene, `pose` chooses between a hand that
+  conforms to the controller and a natural one (no controller drawn), `hideDelay` covers the
+  frames the headset's answer drops out for.
+- The hands are translucent: a faint fill with a bright outline (the shader
+  `Erupt/Controller Hand`, Universal Render Pipeline), so that they hide neither the
+  controller in them nor a menu or a robot behind them. `fillColor` (its alpha is how much
+  the hand covers; 0 leaves only the outline), `outlineColor` and `outlineSharpness` on the
+  component set the look and can be changed while the app runs. `translucentHands` off, or a
+  render pipeline the shader does not support, gives Meta's solid hand.
+- No hand is drawn when the rig is on tracked hands, or when XR Hands reports the hand as
+  tracked: the rig's hand visual draws that one. The rule is `ControllerHandsPolicy`
+  (OpenXR backend, no device code). The hand backend, the wrist anchor and
+  `XRInputModalityManager` are unchanged.
+- The component is in a new assembly, `Erupt.Interaction.Backends.Meta`, compiled only when
+  `com.meta.xr.sdk.core` is installed. Core compiles and imports without the Meta SDK as
+  before.
+- **ERUPT > XR Rig > Add Controller Hands** puts the component on the rigs of the open scenes
+  (in the prefab, for a rig that comes from one) and makes the two hand variants in
+  `Assets/Prefabs/ControllerHands`. Run it again after a change of the project's hand
+  skeleton version.
+- The headset's log says, per side, why a hand is or is not shown (`[ControllerHands]`), and
+  warns when the runtime does not turn the poses on. Nothing of this shows in the editor.
+
 ### Fixed (a long name ran out of its header)
 
 - The header of the resize panel drew "Resize" and the obstacle's name at one size on one

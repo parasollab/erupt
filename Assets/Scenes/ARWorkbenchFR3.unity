@@ -177,6 +177,7 @@ MonoBehaviour:
     precisionScale: 1
     axisDeadzone: 0.05
   refusalCoalesceSeconds: 0.5
+  sustainedRefusalSeconds: 0.75
   logRefusals: 1
 --- !u!4 &107977296
 Transform:
@@ -1110,6 +1111,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -1133,6 +1135,7 @@ MonoBehaviour:
   hasPrimitive: 1
   primitive: 3
   isMesh: 0
+  addedByUser: 0
 --- !u!114 &1128074107
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6606,6 +6609,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
   m_PrefabInstance: {fileID: 5903370117112440600}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &5903370117112440602 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8758423527188247893, guid: 1392f805216c47742996d4742c80721c, type: 3}
+  m_PrefabInstance: {fileID: 5903370117112440600}
+  m_PrefabAsset: {fileID: 0}
 --- !u!20 &5908302981787197667
 Camera:
   m_ObjectHideFlags: 0
@@ -6776,6 +6784,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5802047051780905459}
+  - component: {fileID: 6118277729585576662}
   m_Layer: 0
   m_Name: Camera Offset
   m_TagString: Untagged
@@ -6783,6 +6792,37 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &6118277729585576662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118277729585576661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c322267cc15284ef08e36000e99b1ba0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Erupt.Interaction.Backends.Meta::Erupt.Interaction.Backends.ControllerHands
+  showControllerHands: 1
+  pose: 0
+  trackingSpace: {fileID: 0}
+  left:
+    controller: {fileID: 564334568881885641}
+    controllerVisual: {fileID: 5903370117112440602}
+    handPrefab: {fileID: 3770025550640018979, guid: e78d56dfe78f64d68a0a663364ea8c3c, type: 3}
+  right:
+    controller: {fileID: 7545059387646906474}
+    controllerVisual: {fileID: 7458664616230677628}
+    handPrefab: {fileID: 7766756931057899880, guid: bcaf53ee823e14ef3b84fe679aa54a4b, type: 3}
+  controllerPrefab: {fileID: 112276, guid: d9809c5e8418bb047bf2c8ba1d1a2cec, type: 3}
+  createManagerIfMissing: 1
+  translucentHands: 1
+  handShader: {fileID: 4800000, guid: f5e74767a2e084359879d2b4726be101, type: 3}
+  fillColor: {r: 0.85, g: 0.9, b: 1, a: 0.06}
+  outlineColor: {r: 1, g: 1, b: 1, a: 0.9}
+  outlineSharpness: 4
+  hideDelay: 0.25
 --- !u!114 &6139039146773375736
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7556,6 +7596,11 @@ PrefabInstance:
 --- !u!4 &7458664616230677627 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+  m_PrefabInstance: {fileID: 7458664616230677626}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &7458664616230677628 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4283425761326543017, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
   m_PrefabInstance: {fileID: 7458664616230677626}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &7480379111014879490

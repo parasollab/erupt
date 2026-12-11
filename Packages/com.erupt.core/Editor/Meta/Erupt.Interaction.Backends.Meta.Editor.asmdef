@@ -1,0 +1,30 @@
+{
+    "name": "Erupt.Interaction.Backends.Meta.Editor",
+    "rootNamespace": "Erupt.Editor",
+    "references": [
+        "Erupt.Interaction.Backends.OpenXR",
+        "Erupt.Interaction.Backends.Meta",
+        "Oculus.VR",
+        "Unity.XR.Hands",
+        "Unity.XR.Interaction.Toolkit"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "ERUPT_META_XR_CORE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.meta.xr.sdk.core",
+            "expression": "",
+            "define": "ERUPT_META_XR_CORE"
+        }
+    ],
+    "noEngineReferences": false
+}

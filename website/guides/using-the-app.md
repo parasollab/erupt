@@ -331,9 +331,30 @@ back. Every feature works with either.
 | Drag an arrow or a ring of the selected obstacle | Point at it and hold grip | Point at it, pinch and hold |
 | Press a button on a menu or panel | Ray and trigger | Ray and pinch, or poke with the index finger |
 | Carry a menu or the panel somewhere else | Point at its title bar and hold grip | Point at its title bar, pinch and hold |
-| Open the tier 3 panel | **Menu** on the wrist bar, or the Menu button | **Menu** on the wrist bar, or turn the left palm toward your face and pinch |
+| Open the tier 3 panel | **Menu** on the wrist bar, **X**, or the Menu button | **Menu** on the wrist bar, or turn the left palm toward your face and pinch |
 
 Hands have no locomotion (walk instead) and no haptics.
+
+While you hold a controller you see your hand around it, and the fingers follow what yours
+do: they lift off the trigger and the grip when you do, and the thumb moves between the
+buttons and the stick. The headset works this out from the controller's touch sensors and
+buttons, as it does in the Quest home. It is there to show which finger is on which control,
+and it changes nothing about what the controller does. Put the controller down and the hand
+goes with it; your tracked hand is drawn in its place.
+
+The hand is see-through, with a light outline, so that it hides neither the controller nor
+the menu or the robot behind it. It does not show your thumb on the Menu button or on the
+Meta button: those two have no touch sensor for the headset to read. That is why **X** on the
+left controller opens the panel as well: move your left thumb until you see it on the lower
+of the two round buttons, and press.
+
+This needs a build on the headset: it does not show in the editor or over Link. To switch it
+off in a scene, find the `ControllerHands` component on the rig's Camera Offset and untick
+**Show Controller Hands**. **Pose** on the same component changes the hand from one that
+wraps the controller to a natural one, which is drawn without the controller. Under **Look**,
+**Fill Color** sets how much the hand covers (its alpha; 0 leaves only the outline),
+**Outline Color** and **Outline Sharpness** set the outline, and unticking **Translucent
+Hands** gives Meta's solid hand.
 
 ## Collision haptics
 

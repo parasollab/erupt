@@ -355,6 +355,10 @@ plan is asked for, so the failure is seen coming.
 - Controllers and hand tracking are both backends behind the same router, and the
   user can switch between them at any time by picking the controllers up or
   putting them down.
+- A held controller is drawn in the user's hand, with fingers that follow the
+  touch sensors and the buttons: a first-time user sees which finger is on which
+  control. This is drawing only. It reads no input and changes nothing about
+  what a controller does.
 - UI is world-space uGUI with TextMeshPro; screen-space canvases do not render in
   the headset.
 
