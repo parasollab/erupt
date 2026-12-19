@@ -526,7 +526,9 @@ namespace Erupt.Interaction.Backends
             get
             {
                 Key panel = mouseBackend != null ? mouseBackend.PanelKey : Key.Tab;
-                return "Left click: select, press buttons    Right-drag: move the arm, a selected object, or one of its arrows and rings (scroll: nearer / farther)\n" +
+                Key asRight = mouseBackend != null ? mouseBackend.RightButtonKey : Key.None;
+                string drag = asRight != Key.None ? $"Right-drag, or {Name(asRight)} + drag" : "Right-drag";
+                return $"Left click: select, press buttons    {drag}: move the arm, a selected object, or one of its arrows and rings (scroll: nearer / farther)\n" +
                        $"{Name(forwardKey)} {Name(leftKey)} {Name(backKey)} {Name(rightKey)}: move    {Name(downKey)} / {Name(upKey)}: down / up    " +
                        $"{Name(fastKey)}: faster    Arrow keys or middle-drag: look\n" +
                        $"{Name(panel)} or the Menu button at the top: panel    {Name(frameKey)}: view the robots    Scroll: turn the selected joint    {Name(hintKey)}: hide this";
@@ -537,6 +539,8 @@ namespace Erupt.Interaction.Backends
         {
             Key.LeftShift => "Shift",
             Key.RightShift => "Right Shift",
+            Key.LeftCtrl => "Ctrl",
+            Key.RightCtrl => "Right Ctrl",
             Key.None => "(none)",
             _ => key.ToString()
         };

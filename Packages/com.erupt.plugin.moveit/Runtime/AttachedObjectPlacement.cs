@@ -1,6 +1,7 @@
 using UnityEngine;
 using Unity.Robotics.ROSTCPConnector.ROSGeometry;
 using RosMessageTypes.Geometry;
+using Erupt.Ros;
 
 namespace Erupt.Plugins.MoveIt
 {
@@ -13,16 +14,17 @@ namespace Erupt.Plugins.MoveIt
     {
         // Link frames come from the URDF importer and are FLU, but mirrored objects are laid out
         // in this project's world convention (RosUnityConversion: ROS x,y,z -> Unity x,z,y). The
-        // two differ by a fixed quarter turn about Unity Y, which has to be folded into the
-        // object's link-local rotation or boxes and meshes ride the gripper turned by 90 degrees.
-        private static readonly Quaternion WorldConventionFromFlu = Quaternion.Euler(0f, -90f, 0f);
+        // two differ by a fixed quarter turn about Unity Y (RosUnityConversion.LinkToWorldConvention),
+        // which has to be folded into the object's link-local rotation or boxes and meshes ride
+        // the gripper turned by 90 degrees.
+        private static readonly Quaternion WorldConventionFromFlu = RosUnityConversion.LinkToWorldConvention(Quaternion.identity);
 
         /// <summary>
         /// The rotation of the Unity frame that stands for a link's ROS frame in the world
         /// convention: a pose given in ROS relative to the link, converted with
         /// <c>RosUnityConversion</c>, is a Unity pose relative to (the link's position, this rotation).
         /// </summary>
-        public static Quaternion WorldConventionRotation(Transform link) => link.rotation * WorldConventionFromFlu;
+        public static Quaternion WorldConventionRotation(Transform link) => RosUnityConversion.LinkToWorldConvention(link.rotation);
 
         /// <summary>
         /// Parent <paramref name="obj"/> under <paramref name="link"/> at <paramref name="rosPoseInLink"/>

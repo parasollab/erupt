@@ -438,7 +438,7 @@ namespace Erupt.App.Desktop.Tests
             yield return Tap(controls.MouseBackend.PanelKey);
             Assert.IsTrue(ui.TierThree.IsOpen);
             Assert.AreEqual(SettingsTab.TabId, ui.TierThree.Tabs[^1].Id, "Settings is the last tab of the strip.");
-            CollectionAssert.AreEqual(new[] { "Scene", "MoveIt", "MTC", "Demonstrations", "Settings" },
+            CollectionAssert.AreEqual(new[] { "Scene", "MoveIt", "MTC", "Grasps", "Demonstrations", "Settings" },
                 ui.TierThree.Tabs.Select(t => t.Label).ToArray(), "The strip, left to right.");
             yield return Click(OnScreen(PanelButton($"Tab_{SettingsTab.TabId}"), "Settings tab"));
             Assert.AreEqual(SettingsTab.TabId, ui.TierThree.ActiveTab.Id);
@@ -546,6 +546,55 @@ namespace Erupt.App.Desktop.Tests
 
             Assert.IsTrue(host.Context.Undo.Undo(), "The move can be undone.");
             Assert.Less(Vector3.Distance(before, cube.transform.position), 1e-4f);
+        }
+
+        [UnityTest]
+        public IEnumerator WithATrackpad_AnObstacleIsDragged_WithTheLeftButtonAndCtrlHeld()
+        {
+            var tab = Find<Erupt.UiBindings.ScenePlacementTab>();
+            GameObject cube = tab.Add(PrimitiveType.Cube);
+            yield return null;
+            yield return null;
+            Physics.SyncTransforms();
+            Assert.AreEqual(Key.LeftCtrl, controls.MouseBackend.RightButtonKey);
+
+            Vector3 before = cube.transform.position;
+            Vector2 from = OnScreen(before, "The new cube");
+            Vector2 to = from + new Vector2(0.12f, 0.05f) * cam.pixelHeight;
+            yield return Point(from);
+
+            // The left button alone selects and moves nothing, however far the pointer goes.
+            input.Press(mouse.leftButton);
+            yield return null;
+            input.Move(mouse.position, to);
+            yield return Seconds(0.2f);
+            input.Release(mouse.leftButton);
+            yield return null;
+            Assert.Less(Vector3.Distance(before, cube.transform.position), 1e-4f, "A left drag is not a move.");
+            Assert.AreSame(cube, selection.Current.GameObject);
+
+            // With the key held, the left button is the right button.
+            yield return Point(from);
+            input.Press(keyboard.leftCtrlKey);
+            yield return null;
+            input.Press(mouse.leftButton);
+            yield return null;
+            for (int i = 1; i <= 8; i++)
+            {
+                input.Move(mouse.position, Vector2.Lerp(from, to, i / 8f));
+                yield return Seconds(0.03f);
+            }
+            // Letting go of the key in the middle of the drag does not end it.
+            input.Release(keyboard.leftCtrlKey);
+            yield return Seconds(0.3f);   // the router smooths a drag
+            input.Release(mouse.leftButton);
+            yield return null;
+            yield return null;
+
+            Assert.Greater(Vector3.Distance(before, cube.transform.position), 0.05f, "The cube followed the drag.");
+            Vector2 where = cam.WorldToScreenPoint(cube.transform.position);
+            Assert.Less(Vector2.Distance(where, to), 0.03f * cam.pixelHeight, "The cube is under the pointer.");
+            Assert.AreSame(cube, selection.Current.GameObject, "Dragging did not change the selection.");
         }
 
         [UnityTest]

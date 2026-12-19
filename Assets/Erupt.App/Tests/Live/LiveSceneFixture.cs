@@ -11,6 +11,7 @@ using Erupt.Environment;
 using Erupt.Interaction;
 using Erupt.Plugins;
 using Erupt.Plugins.Demonstration;
+using Erupt.Plugins.Grasp;
 using Erupt.Plugins.MoveIt;
 using Erupt.Plugins.Mtc;
 using Erupt.Robot;
@@ -45,6 +46,7 @@ namespace Erupt.App.Live.Tests
         protected static MoveItPlugin MoveIt { get; private set; }
         protected static MtcPlugin Mtc { get; private set; }
         protected static DemonstrationCollectionPlugin Demonstrations { get; private set; }
+        protected static GraspPlugin Grasps { get; private set; }
         protected static TierUiRig Ui { get; private set; }
 
         /// <summary>Every error, assertion and exception the app logged since the scene was loaded.</summary>
@@ -158,9 +160,11 @@ namespace Erupt.App.Live.Tests
             Host.TryGet(out MoveItPlugin moveIt);
             Host.TryGet(out MtcPlugin mtc);
             Host.TryGet(out DemonstrationCollectionPlugin demonstrations);
+            Host.TryGet(out GraspPlugin grasps);
             MoveIt = moveIt;
             Mtc = mtc;
             Demonstrations = demonstrations;
+            Grasps = grasps;
             Ui = Context.Ui as TierUiRig;
             if (Context.Router != null) Context.Router.Refused += Refusals.Add;
         }

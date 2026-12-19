@@ -1,0 +1,43 @@
+{
+    "name": "Erupt.Plugins.Grasp.Tests",
+    "rootNamespace": "Erupt.Plugins.Grasp.Tests",
+    "references": [
+        "Erupt.Plugins.Grasp",
+        "Erupt.Plugins.Grasp.Messages",
+        "Erupt.Ros",
+        "Erupt.TestSupport",
+        "Unity.Robotics.ROSTCPConnector",
+        "Unity.Robotics.ROSTCPConnector.MessageGeneration",
+        "Unity.Robotics.ROSTCPConnector.Messages",
+        "UnityEngine.TestRunner",
+        "Erupt.Plugins",
+        "Erupt.Robot",
+        "Erupt.Environment",
+        "Erupt.Interaction.Core",
+        "Erupt.Ui",
+        "Erupt.Plugins.Tests",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor",
+        "EmbeddedLinux",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

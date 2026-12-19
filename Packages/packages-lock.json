@@ -36,6 +36,14 @@
         "com.erupt.core": "1.0.0-preview.1"
       }
     },
+    "com.erupt.plugin.grasp": {
+      "version": "file:com.erupt.plugin.grasp",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.erupt.core": "1.0.0-preview.1"
+      }
+    },
     "com.erupt.plugin.moveit": {
       "version": "file:com.erupt.plugin.moveit",
       "depth": 0,

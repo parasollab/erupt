@@ -239,6 +239,14 @@ namespace Erupt.App.Live.Tests
             yield return AssertRosAddressCanBeChanged();
         }
 
+        [UnityTest, Order(150)]
+        public IEnumerator T15_Grasps_AreForTheActiveRobot_AndReachingOneMovesOnlyThatRobot()
+        {
+            yield return Enter();
+            RobotInstance right = Robot("right");
+            yield return AssertGraspsAreShownAndReached(right, Robots.Where(r => !ReferenceEquals(r, right)).ToList());
+        }
+
         [UnityTest, Order(990)]
         public IEnumerator T99_AfterEverything_TheConnectionIsUp_AndNothingWentWrongQuietly()
         {
