@@ -15,6 +15,7 @@ For each robot arm, in that arm's ROS namespace:
 | MoveIt `move_group` | Plans motions, holds the planning scene, executes |
 | `planning_scene_watcher` (`planning_scene_utils`) | Reports every change of MoveIt's planning scene to the app, object by object |
 | `pick_place_server` (`mtc_pick_place_server`), optional | Plans pick-and-place tasks with MoveIt Task Constructor and lets the app browse and execute the solutions |
+| `grasp_server.py` (`erupt_grasp`), optional | Proposes grasps of an object for the robot's gripper and says which of them the arm can reach. It gets the grasps from a GraspGenX server, which needs an NVIDIA graphics card and can run on another computer: see [Grasps](grasps.md) |
 
 And once, for all arms: the **TCP endpoint** (`ros_tcp_endpoint`), which the headset connects
 to on port 10000.
@@ -111,6 +112,8 @@ Every name is relative to the robot's namespace. For a robot without a namespace
 | `pick_place`, `execute_solution` | actions | out |
 | `get_solution` | service | out |
 | `pick_place/description`, `pick_place/statistics` | topics | in |
+| `generate_grasps` | service | out |
+| `grasp_generator_status` | topic | in |
 
 The message types and the provider of each name are listed in the `erupt_ws` README. The
 controller name and the planning group differ per robot and come from the robot's profile in

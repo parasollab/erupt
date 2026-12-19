@@ -292,6 +292,14 @@ poses and approach vectors.
 The grasp library is tier 3 and exists only for reuse and editing. The common
 path never opens it.
 
+Grasps that a model proposes follow the same placement and P4. They are asked for
+on the object's menu, shown around the object as outlines of the gripper, and are
+proposals: the user chooses one and asks for the robot to take it, and until then
+nothing moves. Which of them the arm can reach is the planner's answer, shown on
+the outlines, and one that cannot be reached says why when it is asked for. The
+set is a widget round the selection: it goes when the selection goes, and when
+the object or the robot's base is no longer where the grasps were made for.
+
 ### Language specification
 
 Language is an accelerator that sits parallel to the tiers, not inside them.

@@ -177,6 +177,7 @@ MonoBehaviour:
     precisionScale: 1
     axisDeadzone: 0.05
   refusalCoalesceSeconds: 0.5
+  sustainedRefusalSeconds: 0.75
   logRefusals: 1
 --- !u!4 &107977296
 Transform:
@@ -230,6 +231,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -375,6 +377,63 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &547543438
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3191048018730289372, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_Name
+      value: GraspPlugin
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8006769176305900732, guid: 1724b671ce41a44299c66854963612f7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1724b671ce41a44299c66854963612f7, type: 3}
 --- !u!1 &610609376
 GameObject:
   m_ObjectHideFlags: 0
@@ -598,6 +657,7 @@ MonoBehaviour:
       m_SingletonActionBindings: []
       m_Flags: 0
     m_Reference: {fileID: 0}
+  activateOnFaceButton: 1
   hapticAction:
     m_UseReference: 0
     m_Action:
@@ -979,6 +1039,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -1301,6 +1362,7 @@ MonoBehaviour:
       m_SingletonActionBindings: []
       m_Flags: 0
     m_Reference: {fileID: 1007401884413673255, guid: c348712bda248c246b8c49b3db54643f, type: 3}
+  activateOnFaceButton: 1
   hapticAction:
     m_UseReference: 0
     m_Action:
@@ -2009,8 +2071,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21082724386042f58965f7f45b24d1e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Erupt.Interaction.Backends.OpenXR::Erupt.Interaction.Backends::CollisionHaptics
+  hapticsOn: 0
   maxIntensity: 1
   minDistance: 0.3
+  showInSettings: 1
+  rememberSettings: 1
+  ui: {fileID: 0}
   leftHapticAction: {fileID: -8785819595477538065, guid: c348712bda248c246b8c49b3db54643f, type: 3}
   rightHapticAction: {fileID: -8222252007134549311, guid: c348712bda248c246b8c49b3db54643f, type: 3}
   router: {fileID: 0}
@@ -2864,6 +2930,9 @@ MonoBehaviour:
   anchor: {fileID: 1930000018}
   controller: {fileID: 1482355975519924573}
   handedness: 1
+  controllerPosition: {x: 0, y: 0.05, z: -0.12}
+  controllerEuler: {x: 45, y: -20, z: 0}
+  controllerScale: 0.4
   handPosition: {x: 0, y: 0.06, z: 0}
   handEuler: {x: 0, y: 0, z: 0}
 --- !u!1 &1930000017
@@ -3027,6 +3096,7 @@ MonoBehaviour:
   isMesh: 0
   autoDetectMeshType: 0
   createReadableMeshCopy: 0
+  collisionMesh: {fileID: 0}
   compoundRoots: []
   publishRateHz: 1
   pausePublishing: 0
@@ -3458,6 +3528,7 @@ SceneRoots:
   - {fileID: 722911413}
   - {fileID: 2041376975}
   - {fileID: 1758082747}
+  - {fileID: 547543438}
   - {fileID: 1360108468}
   - {fileID: 1859034521}
   - {fileID: 781473057}

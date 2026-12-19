@@ -102,7 +102,7 @@ that is there whenever it can work. See the design guidelines, *No modes*.
   `ContextualMenuView.ExtraHeight` lifts the menu above a widget that stands round the
   selection (the arrows and rings on an obstacle set it).
 - **Tier 3** (`TabbedPanelView`) is one panel with tabs, in a fixed order (`PanelTab.Order`):
-  Scene 0, MoveIt 10, MTC 20, Demonstrations 30, AR 40, Settings 1000. A tab's title is drawn
+  Scene 0, MoveIt 10, MTC 20, Grasps 25, Demonstrations 30, AR 40, Settings 1000. A tab's title is drawn
   smaller when the strip gets crowded. `IUiHost.RemoveTab` takes a tab away again, and a
   plugin does so when it is unregistered.
 - **The Scene tab** (`ScenePlacementTab`) adds a cube, a sphere or a cylinder, and **Clear

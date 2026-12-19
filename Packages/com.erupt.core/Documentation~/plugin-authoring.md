@@ -168,6 +168,15 @@ public interface IRobotModel
   drags; `JointTrajectoryPlayer` does it for you. Whatever feeds the robot from outside (a
   joint-state mirror) listens to `IRobotModel.ControlTaken` and stops, as the MoveIt plugin's
   mirror does. Two writers that do not know of each other make the robot flicker between two poses.
+- **A joint pose from outside, taken by the robot at once** (an inverse-kinematics answer, a
+  named pose) goes to the undo stack as a `JointPoseCommand(robot, joints, positions, label)`:
+  it takes control, writes through the model and puts the pose the robot had back on undo.
+  Read its `Report` afterwards and tell the user when a joint was clamped.
+- **A pose of a robot link from the ROS side** is not converted like other poses: link
+  transforms come from the URDF importer in its own axis convention. Convert the ROS pose as
+  usual, then pass the rotation through `RosUnityConversion.WorldConventionToLink`
+  (`LinkToWorldConvention` for the other direction). `robot.Ghosts.SpawnGripperGhost` gives a
+  translucent copy of the gripper alone, to show where the gripper would be for such a pose.
 - **Mirrored joint states** (the real robot's `joint_states`) are written like any other
   state and come back clamped. Hand the report to a `LimitMismatchMonitor`, which raises one
   `LimitMismatch` refusal per joint instead of one per message, and forward that to
@@ -217,7 +226,7 @@ it, so every pose you sent in that frame, or made for the old base, is stale:
    side) gets `UiBuilder.FitText(label)`, which draws it smaller before it runs out of its
    room; a button's text set with `UiBuilder.SetButtonText` is fitted for you.
    Tabs stand in the strip by `PanelTab.Order` (lower is further left; the Scene tab is 0,
-   MoveIt 10, MTC 20, Demonstrations 30, AR 40, anything else 100), not by the order the
+   MoveIt 10, MTC 20, Grasps 25, Demonstrations 30, AR 40, anything else 100), not by the order the
    plugins start in. Set it on the tab `AddTab` returns, or override `TabOrder` in a
    `PlanningPlugin` or `DemonstrationPlugin`. Take the tab away again in `OnUnregister`
    (`ctx.Ui.RemoveTab("my-tab")`; the family base classes do it for theirs), so that a module
@@ -255,7 +264,9 @@ address the active robot.
 Shipped examples: `com.erupt.plugin.moveit` and `com.erupt.plugin.mtc` (Planning),
 `com.erupt.plugin.demonstration` (Demonstration — a plain-C# recorder on `IRosBus` + `IRobotModel`,
 tested with `FakeRosBus`, `FakeRobotModel` and `FakeRobots`), `com.erupt.plugin.ar` (Blank: a verb with a
-condition, a session per robot, no ROS traffic of its own).
+condition, a session per robot, no ROS traffic of its own), `com.erupt.plugin.grasp` (Blank: verbs
+and a slider on an object's menu that are shown only while the robot's ROS side can serve them, a
+service call per robot, a widget that comes and goes with the selection).
 
 Two planners can coexist: shared verbs are bound once and dispatched — preview/execute to
 the plugin that produced the selected trajectory, set-goal/plan to the first registered

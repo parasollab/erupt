@@ -12,7 +12,8 @@ see [Using the app](using-the-app.md)), and they are listed here by what you sel
 | **Lock** | Fix an obstacle so that it cannot be moved or changed by accident. |
 
 Today an obstacle's menu has **Resize**, **Delete**, **Snap to Surface** and **Duplicate**,
-and a selected obstacle has arrows and rings round it that move and turn it.
+and a selected obstacle has arrows and rings round it that move and turn it. With a grasp
+generator on the ROS side it also has **Grasps** and **Reach Grasp**: see [Grasps](grasps.md).
 
 ## On an object the robot handles
 
@@ -21,6 +22,9 @@ and a selected obstacle has arrows and rings round it that move and turn it.
 | **Grasp Here** | Show where and how the gripper should hold the object. A gripper outline snaps to the surface, you adjust it and confirm, and the grasp is kept for objects of the same type. |
 | **Set as Target** | Make the object the target of the robot's next task. |
 | **Properties** | Look at and edit what ERUPT knows about the object. |
+
+Grasps proposed by a grasp model are available now, on an obstacle's menu:
+see [Grasps](grasps.md). **Grasp Here** is for the grasp you show the robot yourself.
 
 ## On a robot link
 

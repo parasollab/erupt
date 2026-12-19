@@ -31,6 +31,10 @@ Tools/live-tests.sh offline
 ERUPT_LIVE_WAIT_FOR_ROS=240 Tools/live-tests.sh offline
 ```
 
+T15 (grasps) runs only against a ROS side with a grasp generator; start the stack with
+`GRASP=true FAKE_GRASPS=true` in front of the `docker compose` command for the stand-in grasp
+server, which needs no graphics card. Against a stack without one the test is ignored.
+
 Only one of the two stacks can hold port 10000. `Tools/live-tests.sh <scenario> <filter>` runs the
 tests whose full name matches the filter (for example `T08`). The log and the NUnit results are
 written to `Logs/live-tests/`. The Unity editor must not have the project open.
@@ -98,6 +102,8 @@ the latter for every arm in its own namespace plus what only several arms can ge
 | T13 | reloading the scene keeps one connection and resets the planning scene |
 | T13b (single) | the reference scene's guide follows the planning of a motion, step by step, to **Done** when MoveIt's plan arrives. The plan is then executed and **Restart demo** pressed: the ROS robot is back at its profile's initial pose (planned from where it was, not from where the Unity robot had been dragged to), the scene is loaded again on the same connection, the obstacle added meanwhile has left the planning scene, no start, goal or plan is left, and the guide is at its first step again |
 | T14 | the ROS address is changed while the app runs: to an address where nothing answers (the connection keeps trying), then to the right one on the Settings tab's keypad; when the ROS side runs on this machine and also answers at its address on the network, to that address and back. Each time the connection comes up, every planning scene is brought up to date, joint states flow, and what the app publishes afterwards still arrives (an obstacle is moved, then deleted). `ERUPT_LIVE_ROS` has to name the ROS side by its IPv4 address, which is what the keypad takes |
+| T15 | grasps: a box is added in front of the robot, **Grasps** on its menu brings grasps from the robot's grasp generator, and **Reach Grasp** poses the robot at the chosen one. The robot's end-effector link then stands where the ROS side said the grasp puts it, and the translucent gripper at the grasp coincides with the robot's own, which is the check that the frames agree on the two sides. Undo puts the robot back, and with three robots only the one asked has moved. Needs the ROS side started with `GRASP=true` and a grasp server (`FAKE_GRASPS=true` for the stand-in); ignored otherwise |
+| T16 (single) | a motion planned from a pose to a grasp: **Set Start** where the robot is, **Grasps** on a box, **Reach Grasp**, then **Set Goal** and **Plan** on the end effector. A grasp MoveIt does not plan to is followed by the next reachable one, for which the grasps are still on show; the plan starts at the start and ends in the grasp's joint pose. Needs a grasp generator, as T15 does |
 | T99 | still connected; no exception, no error, no unrecognised echo, no pose in an unknown frame |
 
 `OfflineLiveTests` (`offline`): with nothing listening the app raises no exception and answers

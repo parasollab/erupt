@@ -16,6 +16,8 @@
       href: multi-arm.md
     - name: Collecting demonstrations
       href: demonstrations.md
+    - name: Grasps
+      href: grasps.md
     - name: Correcting a recorded motion
       href: corrections.md
     - name: AR placement (optional)

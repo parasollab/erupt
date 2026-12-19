@@ -5,6 +5,12 @@ All notable changes to `com.erupt.plugin.moveit` are documented here. The format
 
 ## [Unreleased]
 
+### Changed
+
+- `AttachedObjectPlacement` takes the quarter turn between link transforms and ROS link frames
+  from core (`RosUnityConversion.LinkToWorldConvention`), where other plugins can use it too.
+  Nothing changes in what it does.
+
 ### Fixed
 
 - The MoveIt tab's status line is kept inside the panel: MoveIt's own words for a failure

@@ -6,6 +6,28 @@ All notable changes to `com.erupt.core` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (dragging with a trackpad)
+
+- With `Left Ctrl` held, the left mouse button is the right button
+  (`DesktopMouseBackend.RightButtonKey`): a trackpad or a one-button mouse cannot hold the
+  right button and drag, so without a headset nothing could be moved with one. The list of
+  keys on the screen says so.
+
+### Added (for showing and reaching grasps)
+
+- `RobotGhosts.SpawnGripperGhost(color, out endEffectorInGripper)`: a translucent copy of the
+  robot's gripper alone, open, with no joints or colliders left in it, and where the robot's
+  end-effector link is in it (`RobotGhosts.GripperGhostPose` turns a pose of that link into
+  the copy's pose). The gripper is the part of the robot below the link that carries the
+  joints the profile marks as the gripper's. `CanShowGripperGhost` is false for a robot
+  without a gripper or a ghost prefab.
+- `JointPoseCommand`: the robot in the scene put in a joint pose as one undoable step, under a
+  name of the caller's, with a `Report` of what the limits did to it. `ResetPoseCommand` is
+  now this command under its own name and behaves as before.
+- `RosUnityConversion.LinkToWorldConvention` and `WorldConventionToLink`: the quarter turn
+  between a robot link's transform and the frame that stands for the link's ROS frame, in
+  both directions. It used to live in the MoveIt plugin alone.
+
 ### Added (X opens the panel)
 
 - The lower face button of the controller that has the Menu button (X on the left controller)

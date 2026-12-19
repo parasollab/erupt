@@ -109,6 +109,122 @@ namespace Erupt.Robot
             placementGhost = null;
         }
 
+        /// <summary>False for a robot whose profile describes no gripper, or that has no ghost prefab.</summary>
+        public bool CanShowGripperGhost =>
+            CanShowGhosts && Robot != null && Robot.Profile != null && Robot.Profile.JointNames(JointRole.Gripper).Count > 0;
+
+        /// <summary>
+        /// A translucent copy of the robot's gripper alone, open: for showing where the gripper
+        /// would be without showing the arm (a grasp, say). The copy stands in the scene on its
+        /// own, is the caller's to place and to destroy, and has no physics. It is the part of
+        /// the robot below the link that carries the gripper's joints.
+        /// </summary>
+        /// <param name="endEffectorInGripper">
+        /// Where the robot's end-effector link (<see cref="RobotProfile.endEffectorLink"/>) is in
+        /// the copy's own frame. To show the gripper for a pose of that link, give the copy the
+        /// pose <c>link * inverse(endEffectorInGripper)</c> (<see cref="GripperGhostPose"/>).
+        /// </param>
+        /// <returns>Null when the robot has no gripper or no ghost prefab.</returns>
+        public GameObject SpawnGripperGhost(Color color, out Pose endEffectorInGripper)
+        {
+            endEffectorInGripper = Pose.identity;
+            RobotInstance owner = Robot;
+            RobotProfile profile = owner != null ? owner.Profile : null;
+            if (profile == null || !CanShowGripperGhost) return null;
+
+            // A whole copy first: it is posed like every other ghost, through its joints.
+            GameObject whole = SpawnGhost("GripperGhostSource", color);
+            if (whole == null) return null;
+
+            var links = new Dictionary<string, Transform>();
+            foreach (Transform link in whole.GetComponentsInChildren<Transform>(true)) links[link.name] = link;
+
+            Transform root = OpenGripperOf(whole, profile, links);
+            if (root == null)
+            {
+                DestroyNow(whole);
+                return null;
+            }
+
+            Transform endEffector = !string.IsNullOrEmpty(profile.endEffectorLink) && links.TryGetValue(profile.endEffectorLink, out Transform found)
+                ? found : root;
+            endEffectorInGripper = new Pose(
+                Quaternion.Inverse(root.rotation) * (endEffector.position - root.position),
+                Quaternion.Inverse(root.rotation) * endEffector.rotation);
+
+            // The look belongs to the whole copy; take it off before the gripper leaves it.
+            if (whole.TryGetComponent(out TranslucentOverride wholeLook))
+            {
+                wholeLook.SetTranslucent(false);
+                DestroyImmediate(wholeLook);
+            }
+
+            // From here on the gripper is a plain hierarchy of meshes: no joints, nothing to simulate.
+            ArticulationBody[] bodies = root.GetComponentsInChildren<ArticulationBody>(true);
+            for (int i = bodies.Length - 1; i >= 0; i--) DestroyImmediate(bodies[i]);
+            foreach (Collider collider in root.GetComponentsInChildren<Collider>(true)) DestroyImmediate(collider);
+
+            var ghost = new GameObject("GripperGhost");
+            ghost.transform.SetPositionAndRotation(root.position, root.rotation);
+            root.SetParent(ghost.transform, worldPositionStays: true);
+            DestroyNow(whole);
+
+            var look = ghost.AddComponent<TranslucentOverride>();
+            look.overlayColor = color;
+            look.SetTranslucent(true);
+            RobotOwned.Mark(ghost, owner);
+            return ghost;
+        }
+
+        /// <summary>The pose a gripper copy takes to show the gripper for a pose of the end-effector link.</summary>
+        public static Pose GripperGhostPose(Pose endEffectorLink, Pose endEffectorInGripper)
+        {
+            Quaternion rotation = endEffectorLink.rotation * Quaternion.Inverse(endEffectorInGripper.rotation);
+            return new Pose(endEffectorLink.position - rotation * endEffectorInGripper.position, rotation);
+        }
+
+        // Opens the gripper of a whole copy and returns the link its gripper hangs from: the
+        // lowest link that every gripper joint's parent link is at or below.
+        private Transform OpenGripperOf(GameObject whole, RobotProfile profile, Dictionary<string, Transform> links)
+        {
+            IJointLimits limits = Robot != null && Robot.Model != null ? Robot.Model.Limits : null;
+            GripperSpec gripper = profile.gripper;
+            Transform root = null;
+            foreach (JointSpec joint in profile.joints)
+            {
+                if (joint == null || joint.role != JointRole.Gripper) continue;
+                if (!links.TryGetValue(joint.childLink, out Transform moved) || moved.parent == null) continue;
+                root = root == null ? moved.parent : CommonAncestor(root, moved.parent);
+
+                if (gripper == null || !gripper.IsSet) continue;
+                float position;
+                if (joint.name == gripper.driverJoint) position = gripper.open;
+                else if (joint.IsMimic && joint.mimic.leader == gripper.driverJoint) position = joint.mimic.Follow(gripper.open);
+                else continue;
+                if (!moved.TryGetComponent(out ArticulationBody body) || body.dofCount != 1) continue;
+                JointLimit limit = default;
+                if (limits != null) limits.TryGet(joint.name, out limit);
+                JointWriter.ApplyJointPosition(body, position, limit, sync: false);
+            }
+            Physics.SyncTransforms();
+            return root;
+        }
+
+        private static Transform CommonAncestor(Transform a, Transform b)
+        {
+            for (Transform candidate = a; candidate != null; candidate = candidate.parent)
+                if (b == candidate || b.IsChildOf(candidate)) return candidate;
+            return a;
+        }
+
+        private static void DestroyNow(GameObject go)
+        {
+            if (go == null) return;
+            go.SetActive(false);
+            if (Application.isPlaying) Destroy(go);
+            else DestroyImmediate(go);
+        }
+
         /// <summary>Remove the start and goal copies (the planning ghosts). The placement copy has its own <see cref="ClearPlacementGhost"/>, the preview copy <see cref="StopPreview"/>.</summary>
         public void ClearGhosts()
         {
