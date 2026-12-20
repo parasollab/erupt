@@ -60,6 +60,11 @@ namespace Erupt.Plugins.Mtc
         // Set when the object has been released at least once during recording.
         private bool objectWasPlaced;
 
+        // Where the watched object was when a drag began, per input source. A drag that is not
+        // an XRI grab (the mouse, the arrows and rings round an obstacle) has no interactor to
+        // let go, so the end of a drag that moved the object is its release.
+        private readonly Dictionary<string, (Vector3 pos, Quaternion rot)> dragStarts = new Dictionary<string, (Vector3, Quaternion)>();
+
         // Relative: the task goes to the server in the namespace of the robot whose bus this is.
         private const string Topic = "pick_place_task";
 
@@ -92,6 +97,7 @@ namespace Erupt.Plugins.Mtc
             // The recorder keeps the latest sample from the single interaction sink rather
             // than tapping input directly. Guidelines Part 3.
             InteractionSampleBus.Sample += OnInteractionSample;
+            InteractionSampleBus.Intent += OnInteractionIntent;
 
             if (pickPlaceAction == null) pickPlaceAction = GetComponent<PickPlaceClient>();
             started = true;
@@ -226,6 +232,7 @@ namespace Erupt.Plugins.Mtc
             }
             watchedPublisher.pausePublishing = true;
             gi.selectExited.AddListener(OnGrabReleased);
+            dragStarts.Clear();
         }
 
         private void ResetWatchedObjectToPickPose()
@@ -248,6 +255,7 @@ namespace Erupt.Plugins.Mtc
                 watchedPublisher.pausePublishing = false;
                 watchedPublisher = null;
             }
+            dragStarts.Clear();
         }
 
         private void OnGrabReleased(SelectExitEventArgs args)
@@ -259,9 +267,11 @@ namespace Erupt.Plugins.Mtc
         }
 
         /// <summary>
-        /// A stand-in for the XRI release: something other than an XRI grab (a desktop mouse drag,
-        /// a script) has put the watched object down. Counts exactly like a hand letting go, so
-        /// stopping the recording sends the pose the object is left in.
+        /// A stand-in for the XRI release: something other than an XRI grab has put the watched
+        /// object down. Counts exactly like a hand letting go, so stopping the recording sends
+        /// the pose the object is left in. The recorder calls it itself at the end of a drag
+        /// that moved the object (the mouse, the arrows and rings); a script that moves the
+        /// object by other means calls it too.
         /// </summary>
         public void NotifyObjectReleased(GameObject obj)
         {
@@ -327,6 +337,7 @@ namespace Erupt.Plugins.Mtc
                 StopRecording();
 
             InteractionSampleBus.Sample -= OnInteractionSample;
+            InteractionSampleBus.Intent -= OnInteractionIntent;
         }
 
         /// <summary>
@@ -341,6 +352,33 @@ namespace Erupt.Plugins.Mtc
         {
             LastSample = sample;
             HasSample = true;
+        }
+
+        // Every way of moving an obstacle is a drag intent of the router: a controller's grip
+        // (which XRI also reports as a grab), the mouse, and the arrows and rings round the
+        // selected obstacle. Only the grab has an interactor that lets go, so the other two
+        // were never heard as a release and their recordings ended in "was never released".
+        // The end of a drag during which the watched object moved or turned is its release,
+        // whatever moved it. The bus publishes an intent before anything acts on it, so the
+        // pose read at BeginDrag is the one before the drag.
+        private void OnInteractionIntent(InteractionIntent intent)
+        {
+            if (intent.Kind != IntentKind.BeginDrag && intent.Kind != IntentKind.EndDrag) return;
+            if (!IsRecording || watchedPublisher == null) return;
+
+            string source = intent.Sample.SourceId ?? "default";
+            Transform watched = watchedPublisher.transform;
+            if (intent.Kind == IntentKind.BeginDrag)
+            {
+                dragStarts[source] = (watched.position, watched.rotation);
+                return;
+            }
+
+            if (!dragStarts.TryGetValue(source, out var start)) return;
+            dragStarts.Remove(source);
+            bool moved = (watched.position - start.pos).sqrMagnitude > 1e-8f;
+            bool turned = Quaternion.Angle(watched.rotation, start.rot) > 0.01f;
+            if (moved || turned) NotifyObjectReleased(watchedPublisher.gameObject);
         }
     }
 }

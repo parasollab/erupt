@@ -145,7 +145,9 @@ executed or while **Mirror joints** is on in the MoveIt tab. A start you had alr
 kept.
 
 For a pick-and-place task, open the MTC tab and press **Record pick &
-place**. Grab the object and let it go where it should end up. ERUPT sends the task to MoveIt
+place**. Grab the object and let it go where it should end up. Without a headset, select the
+object and drag it there with the right mouse button; moving it with its arrows and rings
+counts as well. Press the button again to stop the recording. ERUPT sends the task to MoveIt
 Task Constructor and lists the best three solutions it finds on the left of the tab. Select
 one, and its stages are listed on the right in the order the robot goes through them. A stage
 that is made of several steps, such as *pick object*, is one line.

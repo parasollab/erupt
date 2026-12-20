@@ -548,6 +548,59 @@ namespace Erupt.App.Desktop.Tests
             Assert.Less(Vector3.Distance(before, cube.transform.position), 1e-4f);
         }
 
+        /// <summary>
+        /// A pick and place is recorded without a headset: Record, drag the selected object to
+        /// where it should go with the mouse, stop. The mouse has no XR interactor that lets go
+        /// of the object, so the end of the drag is what puts it down.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator APickAndPlace_IsRecorded_ByDraggingTheObjectWithTheMouse()
+        {
+            var mtc = Find<Erupt.Plugins.Mtc.MtcPlugin>();
+            var tab = Find<Erupt.UiBindings.ScenePlacementTab>();
+            GameObject cube = tab.Add(PrimitiveType.Cube);
+            Assert.IsNotNull(cube);
+            yield return null;
+            yield return null;
+            Physics.SyncTransforms();
+            Assert.AreSame(cube, selection.Current.GameObject, "A new shape is the selection.");
+
+            Erupt.Plugins.Mtc.PickPlaceTaskRecorder recorder = mtc.Recorder;
+            Assert.IsNotNull(recorder, "The MTC plugin has a recorder for the robot.");
+            string recorded = null, discarded = null;
+            Vector3 place = Vector3.zero;
+            recorder.OnRecordingComplete += id => recorded = id;
+            recorder.OnRecordingDiscarded += reason => discarded = reason;
+            recorder.OnTaskCaptured += (id, position, rotation) => place = position;
+
+            Vector3 pick = cube.transform.position;
+            recorder.StartRecording();   // the MTC tab's Record button
+
+            Vector2 from = OnScreen(pick, "The new cube");
+            Vector2 to = from + new Vector2(0.12f, 0.05f) * cam.pixelHeight;
+            yield return Point(from);
+            input.Press(mouse.rightButton);
+            yield return null;
+            for (int i = 1; i <= 8; i++)
+            {
+                input.Move(mouse.position, Vector2.Lerp(from, to, i / 8f));
+                yield return Seconds(0.03f);
+            }
+            yield return Seconds(0.3f);   // the router smooths a drag
+            input.Release(mouse.rightButton);
+            yield return null;
+            yield return null;
+            Vector3 dropped = cube.transform.position;
+            Assert.Greater(Vector3.Distance(pick, dropped), 0.05f, "The cube followed the drag.");
+
+            recorder.StopRecording();    // the same button again
+
+            Assert.IsNull(discarded, "The recording was kept: letting go of the mouse button put the object down.");
+            Assert.AreEqual(cube.GetComponent<Erupt.Plugins.MoveIt.CollisionObjectPublisher>().objectId, recorded);
+            Assert.Less(Vector3.Distance(dropped, place), 1e-4f, "The place pose is where the object was dropped.");
+            Assert.Less(Vector3.Distance(pick, cube.transform.position), 1e-4f, "The object is back where it is picked from.");
+        }
+
         [UnityTest]
         public IEnumerator WithATrackpad_AnObstacleIsDragged_WithTheLeftButtonAndCtrlHeld()
         {

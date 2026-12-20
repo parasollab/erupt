@@ -726,6 +726,17 @@ No path moves a joint past its limits, and there is one reason for that:
   answer within milliseconds), so `MoveItPlugin` also watches the endpoint and treats a
   change like a first connection: the planning scenes are held back until the connection
   has settled, then every scene is sent and each robot is resynchronised (`Reconnected`).
+- **The ROS distribution**: ERUPT runs against ROS 2 Jazzy and Lyrical from the same code.
+  The endpoint decodes what the app sends with the message definitions installed on its host,
+  and a definition can differ between distributions, so the endpoint names its distribution
+  in the handshake and the bus passes it on: `IRosBus.HostRosDistro` ("jazzy", "lyrical";
+  empty for an endpoint that does not say, which is one from before Lyrical support and
+  therefore Jazzy). The generated bindings follow the newest supported distribution. A
+  plugin whose message differs keeps the older form beside the binding and chooses per
+  robot from `robot.Ros.HostRosDistro`, never with a compile-time switch or a setting: the
+  MoveIt plugin's `MoveItWire` does this for `MotionPlanRequest`, the one message that differs
+  so far (its `MESSAGES.md` has the table). The value is kept across an outage and replaced
+  at the next handshake, so pointing the app at a host of the other distribution works.
 - **Live tests**: `Assets/Erupt.App/Tests/Live` runs the reference scenes against a real ROS 2
   stack (opt-in through `ERUPT_LIVE_ROS`; `Tools/live-tests.sh`), with the scene's FR3 or with
   any shipped robot put in its place (`ERUPT_LIVE_ROBOT`, `ERUPT_LIVE_ARMS`). See its README.

@@ -66,7 +66,7 @@ description: Plan your first robot motion in Unity, connect ROS 2, and build wit
     </section>
     <section aria-labelledby="requirements">
       <h2 id="requirements">What you’ll need</h2>
-      <p>Use Unity 6 and Docker to try the simulated robot. For a headset session, use a Meta Quest 3. An existing ROS 2 Jazzy and MoveIt 2 setup can also supply the robot.</p>
+      <p>Use Unity 6 and Docker to try the simulated robot. For a headset session, use a Meta Quest 3. An existing ROS 2 Jazzy or Lyrical and MoveIt 2 setup can also supply the robot.</p>
       <p><a href="guides/troubleshooting.md">Troubleshoot your setup</a></p>
     </section>
   </div>

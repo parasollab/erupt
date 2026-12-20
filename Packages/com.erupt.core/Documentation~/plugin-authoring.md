@@ -281,6 +281,13 @@ Generate your ROS message bindings into `Runtime/Messages` (they compile into
 package. Do not regenerate the core packages (std, geometry, sensor, trajectory, shape);
 duplicates produce CS0436. Record sources and commit in `MESSAGES.md`.
 
+ERUPT supports more than one ROS 2 distribution (Jazzy and Lyrical), and the endpoint decodes
+your messages with the definitions installed on its host. Generate from the newest supported
+distribution, and check whether the definitions of the messages you send or receive are the
+same in the others (compare the `.msg` files of the releases). If one differs, keep the other
+form beside the generated binding and choose with `robot.Ros.HostRosDistro` when you send;
+`MoveItWire` in the MoveIt plugin is the example. Do not add a setting or a `#if` for it.
+
 ## Testing
 
 Reference `Erupt.TestSupport` (`FakeRosBus`, `FakeRobotModel`, `FakeRobots`) and `Erupt.Plugins.Tests` (`FakeUiHost`).

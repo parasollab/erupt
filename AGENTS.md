@@ -88,6 +88,11 @@ grep checks you can run locally without Unity. The main ones:
 - A fake bus cannot show that the ROS side agrees. When a change touches what goes over the
   wire, say that the live tests need running: `Tools/live-tests.sh single` against a running
   `erupt_ws` stack ([how](Assets/Erupt.App/Tests/Live/README.md)).
+- ERUPT supports ROS 2 Jazzy and Lyrical from this one branch, and message layouts can differ
+  between them (`IRosBus.HostRosDistro` says which the host runs; see the MoveIt plugin's
+  `MESSAGES.md`). A change to what goes over the wire needs the live tests against a stack of
+  each distribution (`ROS_DISTRO=lyrical docker compose ...` in `erupt_ws`), and regenerated
+  bindings come from the newest one.
 - Nothing here tests the headset. Say so when a change affects input, rendering or the
   Android build, so that someone tries it on a Quest.
 

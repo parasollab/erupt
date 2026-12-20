@@ -22,6 +22,15 @@ namespace Erupt.Ros
         /// </summary>
         bool HasConnectionError { get; }
 
+        /// <summary>
+        /// The ROS 2 distribution of the host this bus last connected to, as its endpoint
+        /// reports it, in lower case ("jazzy", "lyrical"). Empty until an endpoint has said,
+        /// and for an endpoint that does not say (one from before the Lyrical release, which
+        /// runs Jazzy). A message whose layout differs between distributions is sent in the
+        /// form this names; see the MoveIt plugin's <c>MoveItWire</c>.
+        /// </summary>
+        string HostRosDistro { get; }
+
         void Subscribe<T>(string topic, Action<T> callback) where T : Message;
 
         void Unsubscribe<T>(string topic, Action<T> callback) where T : Message;

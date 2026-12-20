@@ -5,6 +5,16 @@ All notable changes to `com.erupt.plugin.mtc` are documented here. The format fo
 
 ## [Unreleased]
 
+### Fixed (recording without a controller's grab)
+
+- A pick and place is recorded however the object is moved. `PickPlaceTaskRecorder` only heard
+  the object being put down when an XR interactor let go of it, so a recording made with the
+  mouse (the editor without a headset), or with the arrows and rings round the selected
+  obstacle on any input source, ended in "was never released" and no task was sent. The
+  recorder now follows the router's drag intents (`InteractionSampleBus.Intent`): the end of a
+  drag during which the watched object moved or turned is its release. A controller's grab
+  counts as before. `NotifyObjectReleased` stays for a script that moves the object itself.
+
 ### Added (preview from the tab)
 
 - **Preview** on the MTC tab plays the selected solution (or the stage of it the tab is set

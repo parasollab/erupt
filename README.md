@@ -82,7 +82,8 @@ ERUPT does not ship is set up from its URDF with **ERUPT > Robots > Robot Setupâ
 
 The companion workspace [`erupt_ws`](https://github.com/parasollab/erupt_ws) has the launch
 files, the pick-and-place server and a Docker image that starts any shipped robot, or several:
-`ROBOT=ur5e docker compose -f docker/compose.yaml up`. It targets ROS 2 Jazzy.
+`ROBOT=ur5e docker compose -f docker/compose.yaml up`. It runs on ROS 2 Jazzy (Ubuntu 24.04)
+and on ROS 2 Lyrical (Ubuntu 26.04), and the same app works with either.
 [The ROS 2 side](https://parasollab.github.io/erupt/guides/ros-setup.html) lists what ERUPT
 needs from a ROS system you bring yourself.
 

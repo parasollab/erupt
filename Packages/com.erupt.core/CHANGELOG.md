@@ -6,6 +6,15 @@ All notable changes to `com.erupt.core` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (which ROS 2 distribution the host runs)
+
+- `IRosBus.HostRosDistro`: the ROS 2 distribution of the host the bus last connected to
+  ("jazzy", "lyrical"), as the endpoint reports it in its handshake; empty for an endpoint
+  that does not report it. Message layouts can differ between distributions, and a plugin
+  whose message does picks the form from this (the MoveIt plugin's `MoveItWire`).
+  `FakeRosBus.HostRosDistro` sets it in tests. Needs the ROS-TCP-Connector fork at `1180a1f`
+  or later (`ROSConnection.EndpointRosDistro`) and, on the ROS side, the endpoint that sends it.
+
 ### Added (dragging with a trackpad)
 
 - With `Left Ctrl` held, the left mouse button is the right button

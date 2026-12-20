@@ -31,6 +31,12 @@ Tools/live-tests.sh offline
 ERUPT_LIVE_WAIT_FOR_ROS=240 Tools/live-tests.sh offline
 ```
 
+The ROS side can run ROS 2 Jazzy or Lyrical: put `ROS_DISTRO=lyrical` in front of the
+`docker compose` commands for a Lyrical stack (each distribution has its own image). The same
+tests run against both, and a change to what goes over the wire has to pass against both: the
+planning request is sent in a different layout to each (`MoveItWire`), which T08 and every later
+test that plans goes through.
+
 T15 (grasps) runs only against a ROS side with a grasp generator; start the stack with
 `GRASP=true FAKE_GRASPS=true` in front of the `docker compose` command for the stand-in grasp
 server, which needs no graphics card. Against a stack without one the test is ignored.
