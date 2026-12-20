@@ -592,7 +592,9 @@ namespace Erupt.Plugins.MoveIt
                 max_velocity_scaling_factor = 1.0,
                 max_acceleration_scaling_factor = 1.0,
                 cartesian_speed_limited_link = "",
-                max_cartesian_speed = 0.0
+                max_cartesian_speed = 0.0,
+                // Only the Pilz planner's FREE command reads it; 0 leaves the planner's default.
+                smoothness_level = 0.0
             };
         }
 
@@ -618,8 +620,9 @@ namespace Erupt.Plugins.MoveIt
             // when the connection comes back (ConnectionRestored), and a late answer is ignored.
             var pending = new PendingPlan { Done = done, Error = error };
             pendingPlans.Add(pending);
+            // In the layout the robot's host decodes (MoveItWire): it differs between distributions.
             ros.SendServiceMessage<GetMotionPlanResponse>(settings.motionPlanServiceName,
-                new GetMotionPlanRequest(request), response =>
+                new GetMotionPlanRequest(MoveItWire.ForHost(request, ros.HostRosDistro)), response =>
                 {
                     if (!pendingPlans.Remove(pending)) return;
                     var r = response?.motion_plan_response;

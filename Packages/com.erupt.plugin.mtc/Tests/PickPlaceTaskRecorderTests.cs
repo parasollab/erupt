@@ -16,7 +16,8 @@ namespace Erupt.Plugins.Mtc.Tests
     /// <summary>
     /// The pick/place recorder: the pick pose is where the object stood when it was first
     /// watched, whatever happens to the selection afterwards; a recording can be cancelled;
-    /// and a release can be reported by something other than an XRI grab.
+    /// a release can be reported by something other than an XRI grab; and a drag that moved
+    /// the object (the mouse, the arrows and rings) is a release without anyone reporting it.
     /// </summary>
     public class PickPlaceTaskRecorderTests
     {
@@ -214,7 +215,103 @@ namespace Erupt.Plugins.Mtc.Tests
             yield return null;
         }
 
+        // ---------- a drag that is not an XRI grab: the mouse, the arrows and rings ----------
+
+        [UnityTest]
+        public IEnumerator ADragThatMovedTheObject_IsItsRelease()
+        {
+            string completedId = null;
+            Vector3 capturedPosition = Vector3.zero;
+            recorder.OnTaskCaptured += (id, position, rotation) => capturedPosition = position;
+            recorder.OnRecordingComplete += id => completedId = id;
+
+            Select(part);
+            recorder.StartRecording();
+
+            Drag("mouse", IntentKind.BeginDrag);
+            part.transform.position = MidAir;
+            Drag("mouse", IntentKind.Drag);
+            part.transform.position = Target;
+            Drag("mouse", IntentKind.EndDrag);
+            recorder.StopRecording();
+
+            Assert.AreEqual("part", completedId, "The end of the drag put the object down; nothing else reported a release.");
+            AssertClose(Target, capturedPosition);
+            Assert.AreEqual(1, bus.PublishedOn(k_TaskTopic).Count());
+            AssertClose(Stand, part.transform.position);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ADragThatOnlyTurnedTheObject_IsItsRelease()
+        {
+            Select(part);
+            recorder.StartRecording();
+
+            Drag("right", IntentKind.BeginDrag);
+            part.transform.rotation = Quaternion.Euler(0f, 90f, 0f);   // a ring round the obstacle
+            Drag("right", IntentKind.EndDrag);
+            recorder.StopRecording();
+
+            Assert.AreEqual(1, bus.PublishedOn(k_TaskTopic).Count());
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ADragThatLeftTheObjectWhereItWas_IsNotARelease()
+        {
+            string discarded = null;
+            recorder.OnRecordingDiscarded += reason => discarded = reason;
+
+            Select(part);
+            recorder.StartRecording();
+
+            // A drag of something else (the view, another obstacle's handle): the object stays.
+            Drag("mouse", IntentKind.BeginDrag);
+            other.transform.position += Vector3.right;
+            Drag("mouse", IntentKind.EndDrag);
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("was never released"));
+            recorder.StopRecording();
+
+            Assert.IsEmpty(bus.PublishedOn(k_TaskTopic));
+            Assert.AreEqual("'part' was never released", discarded);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator EachInputSource_HasItsOwnDrag_AndOneBegunBeforeTheObjectWasWatchedDoesNotCount()
+        {
+            // Begun before the recording: where the object was then is not known.
+            Drag("left", IntentKind.BeginDrag);
+            Select(part);
+            recorder.StartRecording();
+            part.transform.position = MidAir;
+            Drag("left", IntentKind.EndDrag);
+
+            // Another hand ends a drag it never began here.
+            Drag("right", IntentKind.EndDrag);
+
+            string discarded = null;
+            recorder.OnRecordingDiscarded += reason => discarded = reason;
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("was never released"));
+            recorder.StopRecording();
+            Assert.AreEqual("'part' was never released", discarded);
+
+            // And while nothing is recorded the intents are not followed at all.
+            Drag("mouse", IntentKind.BeginDrag);
+            part.transform.position = Target;
+            Drag("mouse", IntentKind.EndDrag);
+            Assert.IsEmpty(bus.PublishedOn(k_TaskTopic));
+            yield return null;
+        }
+
         // ---------- helpers ----------
+
+        // What the router publishes for every intent it emits, before anything acts on it.
+        static void Drag(string source, IntentKind kind) =>
+            InteractionSampleBus.Publish(new InteractionIntent(kind,
+                new InteractionSample(Modality.Mouse, 1f, 0.0, Pose.identity, source),
+                new Ray(Vector3.zero, Vector3.forward), false, default, Vector2.zero));
 
         void Select(GameObject go) => selection.Select(go.GetComponent<SelectableMarker>());
 

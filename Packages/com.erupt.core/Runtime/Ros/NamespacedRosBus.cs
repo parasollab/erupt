@@ -45,6 +45,8 @@ namespace Erupt.Ros
 
         public bool HasConnectionError => Inner.HasConnectionError;
 
+        public string HostRosDistro => Inner.HostRosDistro;
+
         public void Subscribe<T>(string topic, Action<T> callback) where T : Message =>
             Inner.Subscribe(Resolve(topic), callback);
 

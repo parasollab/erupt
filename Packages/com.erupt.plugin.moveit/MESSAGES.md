@@ -7,14 +7,35 @@
 |---|---|---|
 | `moveit_msgs` (msg + srv) | 100 | erupt_ws commit `f356be6` (ROS 2 host install of moveit_msgs) |
 
-The bindings must match the `moveit_msgs` the ROS host runs (ROS 2 Jazzy binaries, 2.6.0):
-the endpoint decodes what Unity sends with the host's definitions. `MotionPlanRequestMsg` was
-generated from a fork with a trailing `smoothness_level` field that upstream does not have; it
-was removed by hand. `Assets/Erupt.App/Tests/Live` checks the wire against a real stack.
+The bindings must match the `moveit_msgs` the ROS host runs: the endpoint decodes what Unity
+sends with the host's definitions. `Assets/Erupt.App/Tests/Live` checks the wire against a
+real stack.
 
 `Runtime/Messages/Moveit/action/ExecuteTrajectory{Goal,Result,Feedback}.cs` were written by
 hand in the generator's layout (`moveit_msgs/action/ExecuteTrajectory`, 2.6.0); the plugin sends
 gripper commands through that action.
+
+## Two ROS 2 distributions, one set of bindings
+
+ERUPT runs against ROS 2 Jazzy (`moveit_msgs` 2.6.0) and Lyrical (`moveit_msgs` 2.7.2). The
+definitions of everything these bindings cover are the same in both, with one exception:
+
+| Message | Jazzy (2.6.0; also Kilted, 2.7.1) | Lyrical (2.7.2; also Rolling) |
+|---|---|---|
+| `moveit_msgs/msg/MotionPlanRequest` | ends with `max_cartesian_speed` | ends with a further `float64 smoothness_level` |
+
+The bindings follow the newest layout: `MotionPlanRequestMsg` has `smoothness_level`.
+`MotionPlanRequestJazzyMsg` (written by hand, in `msg/`) is the same request serialised without
+it. `MoveItWire.ForHost` picks between the two from the distribution the robot's bus reports
+(`IRosBus.HostRosDistro`, which the endpoint sends in its handshake), and
+`MoveItPlanningClient` sends every planning request through it. A host that does not name its
+distribution is an endpoint from before Lyrical support and gets the Jazzy form.
+
+When a later distribution changes another layout: regenerate from the newest distribution,
+keep the older form as a hand-written subclass that overrides `SerializeTo` (and, for a message
+the app receives, a way to read it), add the choice to `MoveItWire`, and extend
+`Tests/MoveItWireTests.cs`. To find what changed, compare the `.msg` files of the two
+`moveit_msgs` release tags.
 
 Regenerating: set the browser's output path to `Packages/com.erupt.plugin.moveit/Runtime/Messages`
 before generating, so the files land in this assembly. `Assets/msgbrowser_settings.asset` is a

@@ -53,6 +53,7 @@ ERUPT says why in a message next to the menu. The usual reasons:
 | The start is in collision | The robot's start pose touches an obstacle in the planning scene. Put the robot back in that pose: the links that touch are tinted red (see *A link of the robot is red* below). Move the obstacle, or set a different start. The `move_group` log on the ROS side names the two things that touch |
 | A joint would leave its limits | The plan came from a robot description that differs from the one in Unity. See *Joint limit warnings* below |
 | Set a start first | Select the end effector and choose **Set Start** before **Plan** |
+| Nothing: **Plan** is never answered, while the robot and the obstacles follow ROS | The ROS side could not read the request. Its log then has `failed to deserialize ROS message` for `GetMotionPlan_Request`. This happens with ROS 2 Lyrical when the app is from before Lyrical support, or when the ROS side runs a `ros_tcp_endpoint` other than the one `erupt_ws` pins: use an app and an `erupt_ws` of the same release. See [Jazzy or Lyrical](ros-setup.md#jazzy-or-lyrical) |
 
 When **Execute** fails, the message at the plan gives the reason the ROS side reported.
 
