@@ -627,6 +627,38 @@ namespace Erupt.Plugins.Mtc.Tests
         private static string ButtonText(UnityEngine.UI.Button button) =>
             button.GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
 
+        [UnityTest]
+        public IEnumerator ThePlannerAndItsParameters_GoWithTheNextTask()
+        {
+            bus.SetServiceHandler("/query_planner_interface", _ => new QueryPlannerInterfacesResponse
+            {
+                planner_interfaces = new[] { new PlannerInterfaceDescriptionMsg { pipeline_id = "ompl", planner_ids = new[] { "RRTConnect", "RRTstar" } } }
+            });
+            // value "1" is what the MoveIt tab set on move_group; a task starts from the configured "0".
+            bus.SetServiceHandler("/describe_planner_params", _ => new DescribePlannerParamsResponse(true, "",
+                new[] { new PlannerParamMsg("intermediate_states", PlannerParamMsg.BOOL, "1", "0", false, 0, 0, 0) }));
+
+            tab.PlannerButton.onClick.Invoke();
+            Assert.IsTrue(tab.PlannerPage.IsOpen);
+            Press("PlannerChoice");
+            Assert.AreEqual("RRTConnect", client.PlannerId);
+            Press("intermediate_states");
+            Assert.LessOrEqual(tab.InteractiveElementCount, 7);
+            Press("Back");
+            Assert.That(ButtonText(tab.PlannerButton), Is.EqualTo("Planner: RRTConnect"));
+
+            yield return Plan(1);
+            Assert.AreEqual("RRTConnect", plan.LastGoal.planner_id);
+            CollectionAssert.AreEqual(new[] { "intermediate_states" }, plan.LastGoal.planner_params.keys);
+            CollectionAssert.AreEqual(new[] { "1" }, plan.LastGoal.planner_params.values);
+
+            client.SetPlanner("RRTstar");
+            Assert.IsEmpty(client.PlannerParams, "Another planner does not get this one's parameters.");
+        }
+
+        private void Press(string name) =>
+            tab.Root.GetComponentsInChildren<UnityEngine.UI.Button>(false).First(b => b.name == name).onClick.Invoke();
+
         private UnityEngine.UI.Button Button(string name) =>
             tab.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b => b.name == name);
 

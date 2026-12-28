@@ -5,6 +5,18 @@ All notable changes to `com.erupt.plugin.mtc` are documented here. The format fo
 
 ## [Unreleased]
 
+### Added (planner of a task)
+
+- **Planner** on the MTC tab chooses the OMPL planner of the next task and its parameters
+  (`PickPlaceClient.SetPlanner`, `PlannerParams`). With solutions on the list it shares its place
+  with **Attempt**, which is shown while a stage is scoped; the failed attempts of the whole
+  task are therefore offered only while there is no solution.
+
+### Changed (wire format)
+
+- `erupt_interfaces/PickPlace` has two new goal fields, `planner_id` and `planner_params`.
+  The app and `erupt_ws` must be updated together.
+
 ### Added (preview from the tab)
 
 - **Preview** on the MTC tab plays the selected solution (or the stage of it the tab is set

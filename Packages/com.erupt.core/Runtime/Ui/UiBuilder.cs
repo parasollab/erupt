@@ -324,6 +324,28 @@ namespace Erupt.Ui
             string Render() => $"{label}: {(on ? "on" : "off")}";
         }
 
+        /// <summary>The keypad's key that takes back the last character.</summary>
+        public const string KeypadDelete = "Del";
+        private static readonly string[] KeypadKeys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", KeypadDelete };
+
+        /// <summary>The name of a keypad's button: <c>prefix_7</c>, <c>prefix_dot</c>, <c>prefix_delete</c>.</summary>
+        public static string KeypadKeyName(string prefix, string key) =>
+            key == "." ? $"{prefix}_dot" : key == KeypadDelete ? $"{prefix}_delete" : $"{prefix}_{key}";
+
+        /// <summary>Twelve keys in four rows: the digits, a point and <see cref="KeypadDelete"/>. One entry control (Part 8).</summary>
+        public static void CreateKeypad(string prefix, Transform column, System.Action<string> onKey)
+        {
+            for (int row = 0; row < KeypadKeys.Length / 3; row++)
+            {
+                Transform line = CreateRow($"{prefix}s{row + 1}", column).transform;
+                for (int i = 0; i < 3; i++)
+                {
+                    string key = KeypadKeys[row * 3 + i];
+                    CreateButton(KeypadKeyName(prefix, key), line, key, new Vector2(120f, 56f), () => onKey(key));
+                }
+            }
+        }
+
         /// <summary>
         /// A slider for a value in a range, on one plate like a button: "label: value" above
         /// the groove the handle runs in. One interactive element (one <see cref="Selectable"/>).

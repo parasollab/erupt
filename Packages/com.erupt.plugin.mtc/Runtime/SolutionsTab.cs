@@ -5,7 +5,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using Erupt.Interaction;
 using Erupt.Plugins;
+using Erupt.Plugins.MoveIt;
 using Erupt.Ui;
+using RosMessageTypes.EruptInterfaces;
 using RosMessageTypes.MoveitTaskConstructorMsgs;
 
 namespace Erupt.Plugins.Mtc
@@ -25,7 +27,10 @@ namespace Erupt.Plugins.Mtc
     /// Interactive elements: record or cancel (never both: there is something to cancel only
     /// while the server is busy, and nothing can be recorded then) + up to three solution
     /// buttons + preview + scope + attempt = 7 (Part 8); three buttons cover a default plan
-    /// (<c>PickPlaceClient.maxSolutions</c> = 3).
+    /// (<c>PickPlaceClient.maxSolutions</c> = 3). The planner button, which opens the planner of
+    /// the next task and its parameters (<see cref="PlannerParametersPage"/>), shares its place
+    /// with attempt: with solutions on the list, attempt has it while a stage is scoped and
+    /// planner has it while the scope is the whole solution.
     /// Preview is also a tier 2 verb on the selected solution's handle, next to execute. The
     /// handle is at the robot's end effector, and the panel this tab is on opens in front of
     /// the user, so the handle's menu is as a rule behind the panel: the user who has just
@@ -126,7 +131,7 @@ namespace Erupt.Plugins.Mtc
         private readonly PickPlaceClient client;
         private readonly PickPlaceTaskRecorder recorder;
         private readonly RectTransform root;
-        private readonly Button recordButton, cancelButton, previewButton, scopeButton, attemptButton;
+        private readonly Button recordButton, cancelButton, previewButton, scopeButton, attemptButton, plannerButton;
         private readonly TMPro.TextMeshProUGUI taskLabel, statusLabel, summaryLabel, hintLabel;
         private readonly Transform solutionsRow, stageList;
         private readonly List<Button> solutionButtons = new();
@@ -187,6 +192,7 @@ namespace Erupt.Plugins.Mtc
             previewButton = UiBuilder.CreateButton("Preview", t, PreviewText, ButtonSize, OnPreview);
             scopeButton = UiBuilder.CreateButton("Scope", t, WholeSolutionText, ButtonSize, NextScope);
             attemptButton = UiBuilder.CreateButton("Attempt", t, "Attempt: —", ButtonSize, NextAttempt);
+            plannerButton = UiBuilder.CreateButton("Planner", t, "", ButtonSize, OpenPlanner);
             // Cancel stands apart, at the foot of the column.
             Area("Spacer", t).gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
             cancelButton = UiBuilder.CreateButton("Cancel", t, "Cancel", ButtonSize, () => _ = client?.CancelAsync());
@@ -222,8 +228,96 @@ namespace Erupt.Plugins.Mtc
             hintLabel.color = QuietTextColor;
             UiBuilder.Stretch(hintLabel.rectTransform);
 
+            controlsArea = controls.gameObject;
+            stagesArea = stages.gameObject;
+            Erupt.Robot.RobotInstance robot = plugin.Context?.Robots?.Active;
+            if (robot != null && robot.Ros != null) planners = new PlannerParamsClient(robot);
+            RectTransform pageArea = Area("PlannerPage", frame);
+            UiBuilder.Stretch(pageArea);
+            pageArea.offsetMax = new Vector2(0f, -(HeaderHeight + Gap));
+            page = PlannerParametersPage.Create(pageArea, BuildPlannerChoice, OnParameterChanged, ResetParameters, ClosePlanner);
+
             Subscribe();
             RefreshAll();
+        }
+
+        // --- the next task's planner -------------------------------------------------------
+
+        // The pick-and-place server plans with OMPL.
+        private const string Pipeline = "ompl";
+        /// <summary>Shown for "default": there is no name to set parameters under.</summary>
+        public const string PickPlannerText = "Pick a planner to change its parameters. Approach, lift, lower and retreat move in straight lines and do not use it.";
+
+        private readonly GameObject controlsArea, stagesArea;
+        private readonly PlannerParamsClient planners;
+        private readonly PlannerParametersPage page;
+        private string[] plannerIds = Array.Empty<string>();
+        private bool disposed;
+
+        /// <summary>The page with the next task's planner and its parameters.</summary>
+        public PlannerParametersPage PlannerPage => page;
+        public Button PlannerButton => plannerButton;
+
+        private void BuildPlannerChoice(Transform parent) =>
+            UiBuilder.CreateButton("PlannerChoice", parent, PlannerText, ButtonSize, NextPlanner);
+
+        private string PlannerText => $"Planner: {(string.IsNullOrEmpty(client?.PlannerId) ? "default" : client.PlannerId)}";
+
+        private void OpenPlanner()
+        {
+            controlsArea.SetActive(false);
+            stagesArea.SetActive(false);
+            page.Open();
+            ReadParameters();
+            planners.ListPlanners(Pipeline, ids => { if (!disposed) plannerIds = ids; });
+        }
+
+        private void ClosePlanner()
+        {
+            page.Close();
+            controlsArea.SetActive(true);
+            stagesArea.SetActive(true);
+            RefreshPlanner();
+        }
+
+        // default -> each listed planner -> default
+        private void NextPlanner()
+        {
+            int next = Array.IndexOf(plannerIds, client.PlannerId) + 1;
+            client.SetPlanner(next < plannerIds.Length ? plannerIds[next] : "");
+            ReadParameters();
+        }
+
+        private void ReadParameters()
+        {
+            string planner = client.PlannerId;
+            if (planner.Length == 0) { page.Show(Array.Empty<PlannerParamMsg>(), PickPlannerText); return; }
+            page.Show(Array.Empty<PlannerParamMsg>(), $"Asking MoveIt about {planner}...");
+            planners.Describe(Pipeline, planner, (list, why) =>
+            {
+                if (disposed || client == null || client.PlannerId != planner) return;
+                // The MoveIt tab's changes are move_group's; a task starts from the configured values.
+                foreach (PlannerParamMsg p in list)
+                    p.value = client.PlannerParams.TryGetValue(p.name, out string chosen) ? chosen : p.default_value;
+                page.Show(list, why);
+            });
+        }
+
+        private void OnParameterChanged(string name, string value) => client.PlannerParams[name] = value;
+
+        private void ResetParameters()
+        {
+            client.PlannerParams.Clear();
+            ReadParameters();
+        }
+
+        private void RefreshPlanner()
+        {
+            bool attemptHasThePlace = solutionButtons.Count > 0 && plugin.PreviewStageId != null;
+            attemptButton.gameObject.SetActive(solutionButtons.Count == 0 || attemptHasThePlace);
+            plannerButton.gameObject.SetActive(!attemptHasThePlace);
+            UiBuilder.SetButtonText(plannerButton, PlannerText);
+            UiBuilder.SetInteractable(plannerButton, planners != null && client != null && Available && !Busy);
         }
 
         private static RectTransform Area(string name, Transform parent)
@@ -266,6 +360,7 @@ namespace Erupt.Plugins.Mtc
 
         public void Dispose()
         {
+            disposed = true;
             var c = client;
             if (c != null)
             {
@@ -338,6 +433,7 @@ namespace Erupt.Plugins.Mtc
                 recording ? "Stop recording" :
                 !Available ? "Record (not available)" : "Record pick & place");
             if (!Available && !Busy && !recording) statusLabel.text = UnavailableText;
+            RefreshPlanner();
             // The server may come and go after the tab was built.
             RefreshHint();
         }
@@ -650,6 +746,7 @@ namespace Erupt.Plugins.Mtc
                 rank++;
             }
             RefreshSelection();
+            RefreshPlanner();
         }
 
         private void RefreshSelection()
@@ -742,6 +839,7 @@ namespace Erupt.Plugins.Mtc
             }
             RefreshAttemptText();
             UiBuilder.SetInteractable(attemptButton, attempts.Count > 0 && client?.Phase != PickPlacePhase.Executing);
+            RefreshPlanner();
         }
 
         private void RefreshAttemptText()

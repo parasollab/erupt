@@ -5,13 +5,15 @@ using UnityEngine;
 using UnityEngine.UI;
 using Erupt.Plugins;
 using Erupt.Ui;
+using RosMessageTypes.EruptInterfaces;
 
 namespace Erupt.Plugins.MoveIt
 {
     /// <summary>
     /// Tier 3 "Planner settings" tab for MoveIt (Guidelines Part 2 tier 3 inventory). Seven
     /// interactive elements at most, per the Part 8 design review: pipeline, planner,
-    /// attempts, allowed time, mirror toggle, plan, reset. Start and goal are not here —
+    /// parameters, allowed time, mirror toggle, plan, reset. The attempts and the planner's own
+    /// parameters are on the page the parameters button opens (<see cref="PlannerParametersPage"/>). Start and goal are not here —
     /// they come from the end effector's tier 2 verbs. The tab shows the robot that was active
     /// when it was built; the plugin builds a new one when the active robot changes.
     /// </summary>
@@ -46,7 +48,7 @@ namespace Erupt.Plugins.MoveIt
             // Pipeline and planner are rebuilt when the query answers; until then they cycle over nothing.
             pipelineButton = UiBuilder.CreateButton("Pipeline", t, "Pipeline: —", ButtonSize, NextPipeline);
             plannerButton = UiBuilder.CreateButton("Planner", t, "Planner: —", ButtonSize, NextPlanner);
-            UiBuilder.CreateCycle("Attempts", t, "Attempts", AttemptChoices.Select(a => a.ToString()).ToArray(), attemptsIndex, ButtonSize, i => attemptsIndex = i);
+            UiBuilder.CreateButton("Parameters", t, "Parameters", ButtonSize, OpenParameters);
             UiBuilder.CreateCycle("Time", t, "Time", TimeChoices.Select(s => $"{s:0.#}s").ToArray(), timeIndex, ButtonSize, i => timeIndex = i);
             // Not a self-contained toggle: the mirror also starts with an execution and stops when
             // the user moves the robot, so the button shows the client's state.
@@ -55,6 +57,10 @@ namespace Erupt.Plugins.MoveIt
             resetButton = UiBuilder.CreateButton("Reset", t, "Reset start/goal", ButtonSize, () => { plugin.ResetPlanningState(); Refresh(); });
             status = UiBuilder.CreateLabel("Status", t, "No start/goal set", 22f);
             UiBuilder.FitText(status, sideMargin: 12f);   // MoveIt's own words for a failure can be long
+
+            controls = column.gameObject;
+            if (client != null) parameters = new PlannerParamsClient(client.Robot);
+            page = PlannerParametersPage.Create(content, BuildAttempts, OnParameterChanged, () => ReadParameters(reset: true), CloseParameters);
 
             SeedFromSettings();
             Refresh();
@@ -68,6 +74,85 @@ namespace Erupt.Plugins.MoveIt
             if (client != null) client.PlannersUpdated += OnPlanners;
             onMirroringChanged = _ => { if (mirrorButton != null) UiBuilder.SetButtonText(mirrorButton, MirrorText()); };
             if (client != null) client.MirroringChanged += onMirroringChanged;
+        }
+
+        // --- the planner's parameters ----------------------------------------------------
+
+        /// <summary>Shown for "default": there is no name to set parameters under.</summary>
+        public const string PickPlannerText = "Pick a planner on the MoveIt tab to change its parameters.";
+        // An unanswered change is given up after this long, as a planner query is.
+        private const float AnswerTimeoutSeconds = 4f;
+
+        private readonly GameObject controls;
+        private readonly PlannerParamsClient parameters;
+        private readonly PlannerParametersPage page;
+        private Dictionary<string, string> unsent = new();
+        private bool sending;
+        private float sentAt;
+        private bool disposed;
+
+        /// <summary>The page with the attempts and the planner's parameters.</summary>
+        public PlannerParametersPage ParametersPage => page;
+
+        private void BuildAttempts(Transform parent) =>
+            UiBuilder.CreateCycle("Attempts", parent, "Attempts", AttemptChoices.Select(a => a.ToString()).ToArray(), attemptsIndex, ButtonSize, i => attemptsIndex = i);
+
+        private void OpenParameters()
+        {
+            controls.SetActive(false);
+            page.Open();
+            ReadParameters();
+        }
+
+        private void CloseParameters()
+        {
+            page.Close();
+            controls.SetActive(true);
+        }
+
+        private void ReadParameters(bool reset = false)
+        {
+            if (reset) unsent.Clear();
+            if (plannerIndex < 0 || parameters == null) { page.Show(Array.Empty<PlannerParamMsg>(), PickPlannerText); return; }
+            string planner = planners[plannerIndex];
+            page.Show(Array.Empty<PlannerParamMsg>(), client.IsOnline ? $"Asking MoveIt about {planner}..." : "ROS is not connected.");
+            if (!client.IsOnline) return;
+            parameters.Describe(pipelines[pipelineIndex], planner, (list, why) => { if (!disposed) page.Show(list, why); }, reset);
+        }
+
+        private void OnParameterChanged(string name, string value)
+        {
+            unsent[name] = value;
+            if (sending && Time.realtimeSinceStartup - sentAt < AnswerTimeoutSeconds) return;
+            SendParameters();
+        }
+
+        // One request at a time: a slider that is being dragged changes faster than MoveIt
+        // answers, and what it passed on the way does not matter.
+        private void SendParameters()
+        {
+            if (!client.IsOnline || plannerIndex < 0) { sending = false; unsent.Clear(); ReadParameters(); return; }
+            Dictionary<string, string> sent = unsent;
+            unsent = new Dictionary<string, string>();
+            sending = true;
+            sentAt = Time.realtimeSinceStartup;
+            string pipeline = pipelines[pipelineIndex], planner = planners[plannerIndex];
+            parameters.Set(pipeline, planner, sent, () =>
+            {
+                if (disposed) return;
+                if (unsent.Count > 0) { SendParameters(); return; }
+                parameters.Describe(pipeline, planner, (list, why) =>
+                {
+                    if (disposed) return;
+                    sending = false;
+                    if (unsent.Count > 0) { SendParameters(); return; }
+                    // Rebuilt only when MoveIt says otherwise: a slider may still be held.
+                    string refused = list.Where(p => sent.TryGetValue(p.name, out string value) && !PlannerParametersPage.Same(p.value, value))
+                                         .Select(p => p.name).FirstOrDefault();
+                    if (why != null) page.Show(list, why);
+                    else if (refused != null) page.Show(list, $"MoveIt did not take the value for {refused.Replace('_', ' ')}.");
+                });
+            });
         }
 
         private readonly Button mirrorButton;
@@ -88,6 +173,7 @@ namespace Erupt.Plugins.MoveIt
 
         public void Dispose()
         {
+            disposed = true;
             if (plugin == null) return;
             plugin.PlanProduced -= onPlanProduced;
             plugin.PlanDiscarded -= onPlanProduced;
@@ -112,6 +198,8 @@ namespace Erupt.Plugins.MoveIt
             if (pipelines.Length == 0) pipelineIndex = -1;
             FillPlanners();
             Refresh();
+            // MoveIt is back, perhaps restarted with its own values.
+            if (page.IsOpen) ReadParameters();
         }
 
         private void FillPlanners()

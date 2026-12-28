@@ -47,7 +47,10 @@ Contract and lifecycle: `com.erupt.core/Documentation~/plugin-authoring.md`. Gen
    follows the ROS robot until it arrives. Whatever cannot be done says why at the place it
    was asked: no start or goal, MoveIt not connected, MoveIt's own error in words, no command
    topic, a robot that did not arrive. The tier 3 **MoveIt** tab holds pipeline, planner,
-   attempts, allowed time, joint-state mirroring, plan and reset.
+   parameters, allowed time, joint-state mirroring, plan and reset. **Parameters** opens a page
+   with the attempts and every parameter the named planner accepts: `erupt_ws` lists them
+   (`describe_planner_params`, OMPL only) and MoveIt's `set_planner_params` changes them for
+   every client of that move_group, until it restarts.
 5. **Where the robot starts.** When a robot's first joint state arrives after the connection
    has come up (at the start, after a scene reset, after a reconnect), the Unity robot takes
    it, once: the user starts from where the ROS robot is, not from the profile's initial
@@ -81,6 +84,8 @@ Runtime/MoveItPlanningClient.cs         transport (plain C#): joint-state mirror
 Runtime/StateCollisionMonitor.cs        asks a robot's MoveIt which of its links collide as it is posed (plain C#)
                                         and shows them on the robot (core's LinkCollisionIndicator)
 Runtime/PlannerSettingsTab.cs           tier 3 tab (7 interactive elements), for the active robot
+Runtime/PlannerParametersPage.cs        a planner's parameters as toggles, sliders and a keypad; also used by the MTC tab
+Runtime/PlannerParamsClient.cs          lists and sets one robot's planner parameters
 Runtime/PlanningSceneFanout.cs          one environment ↔ every robot's planning scene (ledger, owners, frames)
 Runtime/MoveItPlanningSceneSync.cs      EnvironmentRegistry → a CollisionObjectPublisher per object
 Runtime/CollisionObjectPublisher.cs     detects that an object appeared / moved / was resized / was destroyed;
@@ -88,7 +93,7 @@ Runtime/CollisionObjectPublisher.cs     detects that an object appeared / moved 
                                         mesh (collisionMesh when set, else the mesh filter's)
 Runtime/CollisionObjectsListenerSimple.cs   the Unity side of the mirror: one object per id
 Runtime/AttachedCollisionObjectListener.cs  attach / detach mirroring, one per robot
-Runtime/Messages/                       moveit_msgs (Erupt.Plugins.MoveIt.Messages)
-Tests/                                  MoveItPlanningClientTests, CollisionObjectFlowTests, CompoundCollisionObjectTests, PlanningSceneFanoutTests, MultiRobotMoveItTests, StateCollisionTests, MoveItFirstRunTests, ObstacleCommandTests, PlannerSettingsTabTests
+Runtime/Messages/                       moveit_msgs, and erupt_interfaces/DescribePlannerParams (Erupt.Plugins.MoveIt.Messages)
+Tests/                                  MoveItPlanningClientTests, CollisionObjectFlowTests, CompoundCollisionObjectTests, PlanningSceneFanoutTests, MultiRobotMoveItTests, StateCollisionTests, MoveItFirstRunTests, ObstacleCommandTests, PlannerSettingsTabTests, PlannerParametersTests
 Prefabs/MoveItPlugin.prefab
 ```

@@ -206,6 +206,25 @@ namespace Erupt.App.Live.Tests
                                        $"(it offers: {string.Join(", ", client.Planners.Select(p => p.PipelineId))}).");
             Assert.IsNotEmpty(pipeline.PlannerIds, "The pipeline lists its planners.");
             Debug.Log($"[live] '{robot.Id}' planners in '{pipeline.PipelineId}': {string.Join(", ", pipeline.PlannerIds)}");
+
+            string planner = client.PlannersFor(pipeline.PipelineId).First(id => id.StartsWith("RRTConnect"));
+            var parameters = new PlannerParamsClient(robot);
+            RosMessageTypes.EruptInterfaces.PlannerParamMsg[] listed = null;
+            string why = null;
+            void Read(bool reset) { listed = null; parameters.Describe(pipeline.PipelineId, planner, (list, reason) => { listed = list; why = reason; }, reset); }
+            string Range() => listed.First(p => p.name == "range").value;
+
+            Read(false);
+            yield return LiveRos.Until(() => listed != null, 10f, $"the parameters of {planner}");
+            Assert.IsNull(why);
+            string before = Range();
+            parameters.Set(pipeline.PipelineId, planner, new Dictionary<string, string> { ["range"] = "0.5" }, () => Read(false));
+            listed = null;
+            yield return LiveRos.Until(() => listed != null, 10f, $"the changed parameters of {planner}");
+            Assert.AreEqual("0.5", Range());
+            Read(true);
+            yield return LiveRos.Until(() => listed != null, 10f, $"the reset of {planner}");
+            Assert.AreEqual(before, Range());
         }
 
         // ---- planning scene, Unity → ROS ---------------------------------------------------------------

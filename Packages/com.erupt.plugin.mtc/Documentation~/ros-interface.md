@@ -37,6 +37,8 @@ geometry_msgs/PoseStamped place_pose
 moveit_msgs/PlanningScene start_scene_diff   # optional; empty = no-op
 bool execute true                            # false = plan only (what the browser uses)
 uint32 max_solutions 0                       # 0 = server default
+string planner_id                            # OMPL planner of the sampled motions; empty = the group's default
+moveit_msgs/PlannerParams planner_params     # its parameters, for this goal only
 ---
 bool success
 string message

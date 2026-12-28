@@ -5,6 +5,13 @@ All notable changes to `com.erupt.plugin.moveit` are documented here. The format
 
 ## [Unreleased]
 
+### Added (planner parameters)
+
+- **Parameters** on the MoveIt tab opens a page with every parameter the picked OMPL planner
+  accepts, with a toggle, a slider or a keypad for each, and **Reset to defaults**
+  (`PlannerParametersPage`, `PlannerParamsClient`). It needs the `describe_planner_params`
+  service of `erupt_ws`; without it the page says so. **Attempts** moved to this page.
+
 ### Fixed
 
 - The MoveIt tab's status line is kept inside the panel: MoveIt's own words for a failure

@@ -16,6 +16,9 @@ was removed by hand. `Assets/Erupt.App/Tests/Live` checks the wire against a rea
 hand in the generator's layout (`moveit_msgs/action/ExecuteTrajectory`, 2.6.0); the plugin sends
 gripper commands through that action.
 
+`Runtime/Messages/EruptInterfaces` (`erupt_interfaces/PlannerParam` and `DescribePlannerParams`) was
+written in the generator's layout from the definitions in `erupt_ws` (2026-12-17).
+
 Regenerating: set the browser's output path to `Packages/com.erupt.plugin.moveit/Runtime/Messages`
 before generating, so the files land in this assembly. `Assets/msgbrowser_settings.asset` is a
 machine-local setting and is not the source of truth.

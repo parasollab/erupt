@@ -21,6 +21,10 @@ namespace RosMessageTypes.EruptInterfaces
         //  false = plan only (what the browser uses). ROS 2 default: true (set by hand; the generator ignores defaults)
         public uint max_solutions;
         //  0 = server default
+        public string planner_id;
+        //  OMPL planner of the sampled motions; empty = the group's default
+        public Moveit.PlannerParamsMsg planner_params;
+        //  parameters of that planner, for this goal only
 
         public PickPlaceGoal()
         {
@@ -29,15 +33,19 @@ namespace RosMessageTypes.EruptInterfaces
             this.start_scene_diff = new Moveit.PlanningSceneMsg();
             this.execute = true;
             this.max_solutions = 0;
+            this.planner_id = "";
+            this.planner_params = new Moveit.PlannerParamsMsg();
         }
 
-        public PickPlaceGoal(string object_id, Geometry.PoseStampedMsg place_pose, Moveit.PlanningSceneMsg start_scene_diff, bool execute, uint max_solutions)
+        public PickPlaceGoal(string object_id, Geometry.PoseStampedMsg place_pose, Moveit.PlanningSceneMsg start_scene_diff, bool execute, uint max_solutions, string planner_id, Moveit.PlannerParamsMsg planner_params)
         {
             this.object_id = object_id;
             this.place_pose = place_pose;
             this.start_scene_diff = start_scene_diff;
             this.execute = execute;
             this.max_solutions = max_solutions;
+            this.planner_id = planner_id;
+            this.planner_params = planner_params;
         }
 
         public static PickPlaceGoal Deserialize(MessageDeserializer deserializer) => new PickPlaceGoal(deserializer);
@@ -49,6 +57,8 @@ namespace RosMessageTypes.EruptInterfaces
             this.start_scene_diff = Moveit.PlanningSceneMsg.Deserialize(deserializer);
             deserializer.Read(out this.execute);
             deserializer.Read(out this.max_solutions);
+            deserializer.Read(out this.planner_id);
+            this.planner_params = Moveit.PlannerParamsMsg.Deserialize(deserializer);
         }
 
         public override void SerializeTo(MessageSerializer serializer)
@@ -58,6 +68,8 @@ namespace RosMessageTypes.EruptInterfaces
             serializer.Write(this.start_scene_diff);
             serializer.Write(this.execute);
             serializer.Write(this.max_solutions);
+            serializer.Write(this.planner_id);
+            serializer.Write(this.planner_params);
         }
 
         public override string ToString()
@@ -67,7 +79,9 @@ namespace RosMessageTypes.EruptInterfaces
             "\nplace_pose: " + place_pose.ToString() +
             "\nstart_scene_diff: " + start_scene_diff.ToString() +
             "\nexecute: " + execute.ToString() +
-            "\nmax_solutions: " + max_solutions.ToString();
+            "\nmax_solutions: " + max_solutions.ToString() +
+            "\nplanner_id: " + planner_id.ToString() +
+            "\nplanner_params: " + planner_params.ToString();
         }
 
 #if UNITY_EDITOR

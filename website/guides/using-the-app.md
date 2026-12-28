@@ -31,10 +31,13 @@ Controls live in three places, called tiers. Nothing else in the app is a menu.
   button, or with the hand menu gesture. It shows one tab at a time:
   - **Scene**: add a cube, sphere or cylinder, and **Clear Objects** to take away again
     everything you added
-  - **MoveIt**: planner, attempts and allowed time, and whether the robot mirrors the ROS
-    robot's joints
+  - **MoveIt**: planner, allowed time, and whether the robot mirrors the ROS robot's joints.
+    **Parameters** opens the attempts and every parameter of the planner you picked. A change
+    applies from the next plan until MoveIt restarts; **Reset to defaults** takes it back
   - **MTC**: the pick-and-place recorder, the best solutions and the stages of the one you
-    selected
+    selected. **Planner** opens the planner of the next task and its parameters, which are
+    separate from those on the MoveIt tab. While a single stage is chosen to be played, its
+    place is taken by **Attempt**; go back to the whole solution to see it
   - **Demonstrations**: record, replay and publish
   - **Settings**: the ROS address, the collision haptics and the guide (see below)
 

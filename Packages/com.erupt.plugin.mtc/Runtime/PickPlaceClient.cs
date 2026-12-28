@@ -98,6 +98,19 @@ namespace Erupt.Plugins.Mtc
         public string LastStatus { get; private set; } = "";
         public PickPlaceOutcome LastOutcome { get; private set; } = PickPlaceOutcome.None;
 
+        /// <summary>OMPL planner of the next task's sampled motions; empty = the arm group's default.</summary>
+        public string PlannerId { get; private set; } = "";
+        /// <summary>That planner's parameters for the next tasks; what is not here keeps its configured value.</summary>
+        public Dictionary<string, string> PlannerParams { get; } = new();
+
+        /// <summary>Choose the planner of the next tasks. Another planner starts from its configured parameters.</summary>
+        public void SetPlanner(string plannerId)
+        {
+            if (PlannerId == plannerId) return;
+            PlannerId = plannerId;
+            PlannerParams.Clear();
+        }
+
         public event Action<string> OnStatus;
         public event Action<PickPlaceFeedback> OnFeedback;
         public event Action<ExecuteSolutionFeedback> OnExecutionFeedback;
@@ -241,7 +254,8 @@ namespace Erupt.Plugins.Mtc
             SetStatus("SENDING");
             try
             {
-                var goal = new PickPlaceGoal(objectId, placePose, startSceneDiff ?? new PlanningSceneMsg(), execute, max);
+                var goal = new PickPlaceGoal(objectId, placePose, startSceneDiff ?? new PlanningSceneMsg(), execute, max,
+                                             PlannerId, Erupt.Plugins.MoveIt.PlannerParamsClient.ToMessage(PlannerParams));
                 var response = await planClient.SendGoalAsync(goal, OnPlanFeedback);
                 if (!response.Accepted)
                     throw new RosActionException("goal_rejected",

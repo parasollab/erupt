@@ -31,14 +31,12 @@ namespace Erupt.Plugins
         public const string SectionId = "ros-connection";
 
         /// <summary>The texts on the Settings tab.</summary>
-        public const string ChangeLabel = "Change address", CancelLabel = "Cancel", ConnectLabel = "Connect", DeleteLabel = "Del";
+        public const string ChangeLabel = "Change address", CancelLabel = "Cancel", ConnectLabel = "Connect", DeleteLabel = UiBuilder.KeypadDelete;
 
         /// <summary>What the user is told when the entry is not an address.</summary>
         public const string InvalidReason = "Not an IP address: enter four numbers from 0 to 255, like 192.168.1.20.";
 
         private static readonly Vector2 ButtonSize = new Vector2(300f, 56f);
-        private static readonly Vector2 KeySize = new Vector2(120f, 56f);
-        private static readonly string[] Keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", DeleteLabel };
 
         private IRosBus bus;
         private IRosEndpoint endpoint;
@@ -119,15 +117,7 @@ namespace Erupt.Plugins
             if (open)
             {
                 readout = UiBuilder.CreateLabel("RosAddressEntry", column, "", 32f);
-                for (int row = 0; row < Keys.Length / 3; row++)
-                {
-                    Transform line = UiBuilder.CreateRow($"RosKeys{row + 1}", column).transform;
-                    for (int i = 0; i < 3; i++)
-                    {
-                        string key = Keys[row * 3 + i];
-                        UiBuilder.CreateButton(KeyName(key), line, key, KeySize, () => Press(key));
-                    }
-                }
+                UiBuilder.CreateKeypad("RosKey", column, Press);
                 UiBuilder.CreateButton("RosConnect", column, ConnectLabel, ButtonSize, Connect);
                 var hint = UiBuilder.CreateLabel("RosAddressHint", column,
                     $"The IP address of the computer that runs ROS. The port stays {endpoint.DefaultPort}.", 18f);
@@ -139,7 +129,7 @@ namespace Erupt.Plugins
 
         /// <summary>The name of a key's button: <c>RosKey_7</c>, <c>RosKey_dot</c>, <c>RosKey_delete</c>.</summary>
         public static string KeyName(string key) =>
-            key == "." ? "RosKey_dot" : key == DeleteLabel ? "RosKey_delete" : $"RosKey_{key}";
+            UiBuilder.KeypadKeyName("RosKey", key);
 
         private void Toggle()
         {

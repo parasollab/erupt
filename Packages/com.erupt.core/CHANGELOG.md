@@ -6,6 +6,10 @@ All notable changes to `com.erupt.core` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (keypad)
+
+- `UiBuilder.CreateKeypad`: the keypad of the ROS address, for any tab that has to take a number.
+
 ### Added (X opens the panel)
 
 - The lower face button of the controller that has the Menu button (X on the left controller)

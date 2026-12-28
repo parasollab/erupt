@@ -18,6 +18,9 @@ before generating. Never generate `moveit_msgs` here; it lives in the MoveIt plu
   the one non-zero default, `PickPlaceGoal.execute = true`, is set by hand in the default constructor.
 - It names the MTC namespace `MoveitTaskConstructor`; this package uses
   `RosMessageTypes.MoveitTaskConstructorMsgs`, so `GetSolutionResponse.solution` is patched to match.
+- `PickPlaceGoal.planner_id` and `planner_params` (2026-12-17) were added by hand in the generator's
+  form. `erupt_interfaces/PlannerParam` and `DescribePlannerParams` are in the MoveIt plugin, which
+  uses them and cannot depend on this one.
 - Only Goal / Result / Feedback are kept; the ROS 1 style `*Action*` wrappers are not used.
 - `EruptInterfaces.GetSolutionRequest/Response` share their class names with the
   `MoveitTaskConstructorMsgs` ones: alias them with `using` where both namespaces are imported.
