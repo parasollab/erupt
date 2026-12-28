@@ -14,3 +14,7 @@
   href: ../../Packages/com.erupt.plugin.sim-import/Documentation~/sim-import.md
 - name: Corrections of recorded rollouts
   href: ../../Packages/com.erupt.plugin.correction/Documentation~/corrections.md
+- name: Grasps
+  href: ../../Packages/com.erupt.plugin.grasp/Documentation~/grasps.md
+- name: Grasp plugin ROS interface
+  href: ../../Packages/com.erupt.plugin.grasp/Documentation~/ros-interface.md

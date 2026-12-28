@@ -80,9 +80,19 @@ grep checks you can run locally without Unity. The main ones:
   `Python~/scripts/regenerate_test_fixtures.py` and commit the result, or a Python test fails.
   Neither half runs Isaac Sim: say so when a change touches `isaaclab_frontend.py`, so that
   someone exports a scene from a running Isaac Lab task.
+- The grasp plugin (`com.erupt.plugin.grasp`) gets its grasps from GraspGenX through the ROS
+  side (`erupt_grasp` in `erupt_ws`), and GraspGenX needs an NVIDIA graphics card. The suites
+  and the live test (T15) run on a stand-in grasp server instead (`GRASP=true FAKE_GRASPS=true`
+  on the ROS stack). Say so when a change touches the grasp frame, a robot's `grasp` entry or
+  the wire protocol, so that someone runs `check_grasps.py` against a real GraspGenX server.
 - A fake bus cannot show that the ROS side agrees. When a change touches what goes over the
   wire, say that the live tests need running: `Tools/live-tests.sh single` against a running
   `erupt_ws` stack ([how](Assets/Erupt.App/Tests/Live/README.md)).
+- ERUPT supports ROS 2 Jazzy and Lyrical from this one branch, and message layouts can differ
+  between them (`IRosBus.HostRosDistro` says which the host runs; see the MoveIt plugin's
+  `MESSAGES.md`). A change to what goes over the wire needs the live tests against a stack of
+  each distribution (`ROS_DISTRO=lyrical docker compose ...` in `erupt_ws`), and regenerated
+  bindings come from the newest one.
 - Nothing here tests the headset. Say so when a change affects input, rendering or the
   Android build, so that someone tries it on a Quest.
 

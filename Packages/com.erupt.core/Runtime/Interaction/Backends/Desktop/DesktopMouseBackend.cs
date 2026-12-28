@@ -14,6 +14,11 @@ namespace Erupt.Interaction.Backends
     /// router and intents as the headset backends.
     /// </summary>
     /// <remarks>
+    /// A trackpad, or a mouse with one button, cannot hold the right button and drag. With
+    /// <see cref="RightButtonKey"/> held (Left Ctrl, as a secondary click is made on a Mac),
+    /// the left button is the right button.
+    /// </remarks>
+    /// <remarks>
     /// The backend sits on the ERUPT root, so every scene has it. <see cref="DesktopControls"/>
     /// decides whether it runs: it is suppressed while an XR head device drives the view, so it
     /// never puts a second ray next to the controllers'.
@@ -35,6 +40,11 @@ namespace Erupt.Interaction.Backends
         [Tooltip("Opens and closes the tier 3 panel (the Activate intent, which the controller's Menu button raises).")]
         [SerializeField] private Key panelKey = Key.Tab;
 
+        [Tooltip("With this key held, the left button is the right button: for a trackpad or a one-button mouse, which cannot hold the right button and drag. None switches it off.")]
+        [SerializeField] private Key rightButtonKey = Key.LeftCtrl;
+
+        private bool wasLeftDown;
+        private bool leftIsRight;
         private bool wasLeftPressed;
         private bool wasRightPressed;
         private bool isDragging;
@@ -67,6 +77,9 @@ namespace Erupt.Interaction.Backends
         /// <summary>The key that raises the Activate intent (opens and closes the tier 3 panel).</summary>
         public Key PanelKey => panelKey;
 
+        /// <summary>The key that, held, makes the left button the right button; None when there is none.</summary>
+        public Key RightButtonKey => rightButtonKey;
+
         /// <summary>The id on every sample this backend emits.</summary>
         public string SourceId => sourceId;
 
@@ -91,8 +104,18 @@ namespace Erupt.Interaction.Backends
             Ray pointer = cam.ScreenPointToRay(screen);
             float notches = mouse.scroll.ReadValue().y / ScrollPerNotch;
 
-            bool leftPressed = mouse.leftButton.isPressed;
-            bool rightPressed = mouse.rightButton.isPressed;
+            Keyboard keyboard = Keyboard.current;
+            // A left press made with the key held is a right press, for as long as it is held:
+            // letting go of the key in the middle of a drag does not turn the drag into a click.
+            bool leftDown = mouse.leftButton.isPressed;
+            if (leftDown && !wasLeftDown)
+                leftIsRight = keyboard != null && rightButtonKey != Key.None && keyboard[rightButtonKey].isPressed;
+            else if (!leftDown)
+                leftIsRight = false;
+            wasLeftDown = leftDown;
+
+            bool leftPressed = leftDown && !leftIsRight;
+            bool rightPressed = mouse.rightButton.isPressed || (leftDown && leftIsRight);
 
             // A dragged point keeps its distance along the ray; the wheel changes that distance
             // by moving the ray's origin along it.
@@ -127,7 +150,6 @@ namespace Erupt.Interaction.Backends
             if (!isDragging && !Mathf.Approximately(notches, 0f))
                 EmitRawAxis(sample, lastRay, new Vector2(0f, notches * scrollScale));
 
-            Keyboard keyboard = Keyboard.current;
             if (keyboard != null && panelKey != Key.None && keyboard[panelKey].wasPressedThisFrame)
                 EmitRaw(IntentKind.Activate, sample, lastRay);
 
@@ -161,6 +183,8 @@ namespace Erupt.Interaction.Backends
             dragDepth = 0f;
             wasLeftPressed = false;
             wasRightPressed = false;
+            wasLeftDown = false;
+            leftIsRight = false;
         }
     }
 }

@@ -41,6 +41,9 @@ namespace Erupt.Ros.Tests
 
         public bool HasConnectionError { get; set; } = false;
 
+        /// <summary>The distribution the pretend host reports; empty is a host that does not say.</summary>
+        public string HostRosDistro { get; set; } = "";
+
         // --- IRosEndpoint: where the bus says it connects, and what it was asked to change to ---
 
         public string Host { get; set; } = "127.0.0.1";

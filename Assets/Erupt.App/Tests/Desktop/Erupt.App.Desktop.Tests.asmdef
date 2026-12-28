@@ -11,6 +11,7 @@
         "Erupt.Plugins",
         "Erupt.Plugins.MoveIt",
         "Erupt.Plugins.MoveIt.Messages",
+        "Erupt.Plugins.Mtc",
         "Erupt.TestSupport",
         "Erupt.Ros",
         "Unity.InputSystem",

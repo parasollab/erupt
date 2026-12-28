@@ -103,3 +103,9 @@ run this way, with no ROS installation.
 Generate C# classes for your message types with **Robotics > Generate ROS Messages...** and put
 them in the plugin's `Runtime/Messages` folder. The plugin's `MESSAGES.md` records which ROS
 packages they came from.
+
+ERUPT runs against ROS 2 Jazzy and Lyrical. A message your plugin sends is decoded on the ROS
+side with the definition installed there, so check that the definitions you use are the same
+in both. If one differs, generate from the newer distribution, keep the older form beside it,
+and choose when you send with `robot.Ros.HostRosDistro`, which is the distribution the ROS
+side reported when the app connected (`MoveItWire` in the MoveIt plugin is the example).

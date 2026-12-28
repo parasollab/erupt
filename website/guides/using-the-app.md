@@ -148,7 +148,9 @@ executed or while **Mirror joints** is on in the MoveIt tab. A start you had alr
 kept.
 
 For a pick-and-place task, open the MTC tab and press **Record pick &
-place**. Grab the object and let it go where it should end up. ERUPT sends the task to MoveIt
+place**. Grab the object and let it go where it should end up. Without a headset, select the
+object and drag it there with the right mouse button; moving it with its arrows and rings
+counts as well. Press the button again to stop the recording. ERUPT sends the task to MoveIt
 Task Constructor and lists the best three solutions it finds on the left of the tab. Select
 one, and its stages are listed on the right in the order the robot goes through them. A stage
 that is made of several steps, such as *pick object*, is one line.
@@ -183,6 +185,15 @@ it failed, and **Attempt** shows a failed attempt with the planner's reason.
 For a demonstration, press Record in the Demonstrations tab, move the
 robot by its handle, and stop. You can replay the demonstration and publish it to ROS. See
 [Collecting demonstrations](demonstrations.md).
+
+## Grasping an object
+
+When the robot's ROS side runs a grasp generator, a selected obstacle's menu has **Grasps**. It
+shows ways for the robot's gripper to hold the object, as outlines of the open gripper around
+it. Choose one with the **Grasp** slider on the menu, or by pointing at an outline, and
+**Reach Grasp** puts the robot in the pose that reaches it. From there, **Set Goal**, **Plan**
+and **Execute** work as in the basic flow. See [Grasps](grasps.md) for what it needs and how
+it works.
 
 ## Moving and turning an obstacle
 
@@ -404,7 +415,7 @@ at the top of the Game view and the panel opens in front of the camera.
 | Input | Does |
 | --- | --- |
 | Left click | Selects what is under the pointer and presses buttons. A click on nothing clears the selection |
-| Hold the right button and drag | Moves the arm by its end-effector handle, a joint handle or a link, or moves the selected obstacle. On an arrow or a ring of the selected obstacle: moves it along that axis, or turns it about it. On the title bar of a menu or of the panel: carries it somewhere else |
+| Hold the right button and drag. On a trackpad, or with a one-button mouse: hold `Left Ctrl` and drag with the left button | Moves the arm by its end-effector handle, a joint handle or a link, or moves the selected obstacle. On an arrow or a ring of the selected obstacle: moves it along that axis, or turns it about it. On the title bar of a menu or of the panel: carries it somewhere else |
 | Scroll wheel while dragging | Pushes the dragged point away or pulls it closer |
 | Scroll wheel otherwise | Turns the selected joint |
 | `Tab` | Opens and closes the panel |

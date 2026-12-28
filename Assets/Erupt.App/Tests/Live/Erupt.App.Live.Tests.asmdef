@@ -9,6 +9,8 @@
         "Erupt.Plugins.Mtc",
         "Erupt.Plugins.Mtc.Messages",
         "Erupt.Plugins.Demonstration",
+        "Erupt.Plugins.Grasp",
+        "Erupt.Plugins.Grasp.Messages",
         "Erupt.Ros",
         "Erupt.Robot",
         "Erupt.Environment",

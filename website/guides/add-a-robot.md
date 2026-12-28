@@ -64,6 +64,13 @@ The files can be anywhere on disk. Robot Setup copies what it needs.
 If the robot does not follow the simulated one, the joint names on the two sides differ: the
 Unity robot and the ROS robot must come from the same description.
 
+## Grasps for the robot
+
+To have the app propose grasps for the new robot's gripper, the robot's file on the ROS side
+needs a `grasp` entry, and the grasp model has to know the gripper. Both are described under
+*Your own gripper* in [Grasps](grasps.md#your-own-gripper). Nothing is needed in Unity beyond
+the gripper that Robot Setup already describes.
+
 ## When the description changes
 
 Run Robot Setup again with the same output folder. The prefab and the profile are updated in

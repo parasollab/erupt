@@ -64,7 +64,7 @@ Runtime/MtcPlugin.cs             the plugin (Erupt.Plugins.Mtc): PlanningPlugin,
 Runtime/PickPlaceClient.cs       mtc_pick_place_server client: plan, solution ids, /get_solution, execute, cancel
 Runtime/MtcSolutionPlayer.cs     solution preview on the robot: whole / stage range / from start_scene, attachment mirroring, name mapping; during execution, live joint states and attach/detach from step feedback
 Runtime/SolutionsTab.cs          tier 3 tab: recorder entry, solution browser, preview and its scope, stage attempts, and the stage list (solution, execution, planning failures)
-Runtime/PickPlaceTaskRecorder.cs grab → release capture of a pick/place task
+Runtime/PickPlaceTaskRecorder.cs capture of a pick/place task: the object is watched from where it stands to where it is put down (a grab let go, or the end of a mouse or handle drag that moved it)
 Runtime/Messages/                moveit_task_constructor_msgs + erupt_interfaces (Erupt.Plugins.Mtc.Messages)
 Tests/                           PickPlaceClientTests, SolutionsTabTests, MtcSolutionPlayerTests, MtcExecutionStepTests, PickPlaceTaskRecorderTests
 Prefabs/MtcPlugin.prefab

@@ -62,6 +62,7 @@ here: planning a first motion with the mouse, then building for the headset.
 | `com.erupt.plugin.moveit` | Motion planning with MoveIt 2 and planning-scene synchronisation |
 | `com.erupt.plugin.mtc` | Pick and place with MoveIt Task Constructor. Needs the MoveIt plugin |
 | `com.erupt.plugin.demonstration` | Recording, replaying and publishing demonstrations |
+| `com.erupt.plugin.grasp` | Grasps for the objects in the scene, generated on the ROS side by GraspGenX for the robot's gripper: shown, chosen, and reached by the robot |
 | `com.erupt.plugin.correction` | Replaying recorded rollouts and recording the user's corrections of them |
 | `com.erupt.plugin.ar` | Optional. Places robots in the room from printed AprilTags, and turns room furniture into obstacles |
 | `com.erupt.plugin.sim-import` | Optional editor tool. Makes a scene from an Isaac Sim (USD) or MuJoCo environment. Needs the MoveIt plugin |
@@ -81,7 +82,8 @@ ERUPT does not ship is set up from its URDF with **ERUPT > Robots > Robot Setupâ
 
 The companion workspace [`erupt_ws`](https://github.com/parasollab/erupt_ws) has the launch
 files, the pick-and-place server and a Docker image that starts any shipped robot, or several:
-`ROBOT=ur5e docker compose -f docker/compose.yaml up`. It targets ROS 2 Jazzy.
+`ROBOT=ur5e docker compose -f docker/compose.yaml up`. It runs on ROS 2 Jazzy (Ubuntu 24.04)
+and on ROS 2 Lyrical (Ubuntu 26.04), and the same app works with either.
 [The ROS 2 side](https://parasollab.github.io/erupt/guides/ros-setup.html) lists what ERUPT
 needs from a ROS system you bring yourself.
 

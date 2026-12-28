@@ -274,6 +274,15 @@ namespace Erupt.Ros
             }
         }
 
+        public string HostRosDistro
+        {
+            get
+            {
+                ROSConnection c = Existing;
+                return c != null ? c.EndpointRosDistro : "";
+            }
+        }
+
         public void Subscribe<T>(string topic, Action<T> callback) where T : Message =>
             Connection?.Subscribe(topic, callback);
 

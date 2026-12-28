@@ -11,6 +11,21 @@ All notable changes to `com.erupt.plugin.moveit` are documented here. The format
   accepts, with a toggle, a slider or a keypad for each, and **Reset to defaults**
   (`PlannerParametersPage`, `PlannerParamsClient`). It needs the `describe_planner_params`
   service of `erupt_ws`; without it the page says so. **Attempts** moved to this page.
+### Added (ROS 2 Lyrical)
+
+- Planning works against a ROS 2 Lyrical host as well as a Jazzy one. Lyrical's
+  `moveit_msgs/MotionPlanRequest` ends with a field Jazzy's does not have
+  (`smoothness_level`), and the endpoint decodes with its host's definition, so the request is
+  sent in the host's layout: `MoveItWire.ForHost` chooses from the distribution the robot's bus
+  reports (`IRosBus.HostRosDistro`). `MotionPlanRequestMsg` carries the field again;
+  `MotionPlanRequestJazzyMsg` is the form without it. A host that does not report its
+  distribution is treated as Jazzy. See `MESSAGES.md`.
+
+### Changed
+
+- `AttachedObjectPlacement` takes the quarter turn between link transforms and ROS link frames
+  from core (`RosUnityConversion.LinkToWorldConvention`), where other plugins can use it too.
+  Nothing changes in what it does.
 
 ### Fixed
 

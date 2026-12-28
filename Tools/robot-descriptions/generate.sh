@@ -10,7 +10,9 @@
 #
 # Needs Docker and the ERUPT ROS image (build it in the erupt_ws repository with
 # `docker compose -f docker/compose.yaml build`). Environment:
-#   ERUPT_ROS_IMAGE        image tag (default erupt-ros:jazzy)
+#   ROS_DISTRO             the distribution whose image to use (default jazzy; the shipped
+#                          robot packages are generated from the Jazzy descriptions)
+#   ERUPT_ROS_IMAGE        image tag (default erupt-ros:$ROS_DISTRO)
 #   ERUPT_BRINGUP_CONFIG   a working copy of erupt_ws/src/erupt_bringup/config to use instead of
 #                          the one built into the image (for trying out a robot file)
 set -euo pipefail
@@ -19,7 +21,7 @@ OUT="$(mkdir -p "${1:?usage: generate.sh <output folder> [robot ...]}" && cd "$1
 shift
 ROBOTS="${*:-fr3 panda ur5e ur10e kinova_gen3 xarm7 iiwa14}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-IMAGE="${ERUPT_ROS_IMAGE:-erupt-ros:jazzy}"
+IMAGE="${ERUPT_ROS_IMAGE:-erupt-ros:${ROS_DISTRO:-jazzy}}"
 
 MOUNTS=(-v "$HERE:/tools:ro" -v "$OUT:/out")
 if [ -n "${ERUPT_BRINGUP_CONFIG:-}" ]; then

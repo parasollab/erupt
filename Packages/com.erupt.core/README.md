@@ -40,7 +40,7 @@ keyboard work the same intents the controllers do.
 | Input | Does |
 |---|---|
 | Left click | selects what is under the pointer (an end effector's handle, a link, an obstacle, a plan's handle) and presses menu and panel buttons; a click on nothing clears the selection |
-| Right button held, drag | moves what it started on: the arm by its end-effector handle, a joint handle or a link; the selected obstacle; an arrow or a ring of the selected obstacle (along that axis, or about it); a menu or the panel, by its title bar |
+| Right button held, drag (on a trackpad: `Left Ctrl` held, drag with the left button) | moves what it started on: the arm by its end-effector handle, a joint handle or a link; the selected obstacle; an arrow or a ring of the selected obstacle (along that axis, or about it); a menu or the panel, by its title bar |
 | Scroll wheel while dragging | pushes the dragged point away or pulls it closer (5 cm a notch) |
 | Scroll wheel otherwise | turns the selected joint |
 | `Tab`, or a click on **Menu** in the bar | opens and closes the tier 3 panel, square in front of the camera |

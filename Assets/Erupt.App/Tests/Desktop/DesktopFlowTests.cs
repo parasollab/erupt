@@ -438,7 +438,7 @@ namespace Erupt.App.Desktop.Tests
             yield return Tap(controls.MouseBackend.PanelKey);
             Assert.IsTrue(ui.TierThree.IsOpen);
             Assert.AreEqual(SettingsTab.TabId, ui.TierThree.Tabs[^1].Id, "Settings is the last tab of the strip.");
-            CollectionAssert.AreEqual(new[] { "Scene", "MoveIt", "MTC", "Demonstrations", "Settings" },
+            CollectionAssert.AreEqual(new[] { "Scene", "MoveIt", "MTC", "Grasps", "Demonstrations", "Settings" },
                 ui.TierThree.Tabs.Select(t => t.Label).ToArray(), "The strip, left to right.");
             yield return Click(OnScreen(PanelButton($"Tab_{SettingsTab.TabId}"), "Settings tab"));
             Assert.AreEqual(SettingsTab.TabId, ui.TierThree.ActiveTab.Id);
@@ -546,6 +546,108 @@ namespace Erupt.App.Desktop.Tests
 
             Assert.IsTrue(host.Context.Undo.Undo(), "The move can be undone.");
             Assert.Less(Vector3.Distance(before, cube.transform.position), 1e-4f);
+        }
+
+        /// <summary>
+        /// A pick and place is recorded without a headset: Record, drag the selected object to
+        /// where it should go with the mouse, stop. The mouse has no XR interactor that lets go
+        /// of the object, so the end of the drag is what puts it down.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator APickAndPlace_IsRecorded_ByDraggingTheObjectWithTheMouse()
+        {
+            var mtc = Find<Erupt.Plugins.Mtc.MtcPlugin>();
+            var tab = Find<Erupt.UiBindings.ScenePlacementTab>();
+            GameObject cube = tab.Add(PrimitiveType.Cube);
+            Assert.IsNotNull(cube);
+            yield return null;
+            yield return null;
+            Physics.SyncTransforms();
+            Assert.AreSame(cube, selection.Current.GameObject, "A new shape is the selection.");
+
+            Erupt.Plugins.Mtc.PickPlaceTaskRecorder recorder = mtc.Recorder;
+            Assert.IsNotNull(recorder, "The MTC plugin has a recorder for the robot.");
+            string recorded = null, discarded = null;
+            Vector3 place = Vector3.zero;
+            recorder.OnRecordingComplete += id => recorded = id;
+            recorder.OnRecordingDiscarded += reason => discarded = reason;
+            recorder.OnTaskCaptured += (id, position, rotation) => place = position;
+
+            Vector3 pick = cube.transform.position;
+            recorder.StartRecording();   // the MTC tab's Record button
+
+            Vector2 from = OnScreen(pick, "The new cube");
+            Vector2 to = from + new Vector2(0.12f, 0.05f) * cam.pixelHeight;
+            yield return Point(from);
+            input.Press(mouse.rightButton);
+            yield return null;
+            for (int i = 1; i <= 8; i++)
+            {
+                input.Move(mouse.position, Vector2.Lerp(from, to, i / 8f));
+                yield return Seconds(0.03f);
+            }
+            yield return Seconds(0.3f);   // the router smooths a drag
+            input.Release(mouse.rightButton);
+            yield return null;
+            yield return null;
+            Vector3 dropped = cube.transform.position;
+            Assert.Greater(Vector3.Distance(pick, dropped), 0.05f, "The cube followed the drag.");
+
+            recorder.StopRecording();    // the same button again
+
+            Assert.IsNull(discarded, "The recording was kept: letting go of the mouse button put the object down.");
+            Assert.AreEqual(cube.GetComponent<Erupt.Plugins.MoveIt.CollisionObjectPublisher>().objectId, recorded);
+            Assert.Less(Vector3.Distance(dropped, place), 1e-4f, "The place pose is where the object was dropped.");
+            Assert.Less(Vector3.Distance(pick, cube.transform.position), 1e-4f, "The object is back where it is picked from.");
+        }
+
+        [UnityTest]
+        public IEnumerator WithATrackpad_AnObstacleIsDragged_WithTheLeftButtonAndCtrlHeld()
+        {
+            var tab = Find<Erupt.UiBindings.ScenePlacementTab>();
+            GameObject cube = tab.Add(PrimitiveType.Cube);
+            yield return null;
+            yield return null;
+            Physics.SyncTransforms();
+            Assert.AreEqual(Key.LeftCtrl, controls.MouseBackend.RightButtonKey);
+
+            Vector3 before = cube.transform.position;
+            Vector2 from = OnScreen(before, "The new cube");
+            Vector2 to = from + new Vector2(0.12f, 0.05f) * cam.pixelHeight;
+            yield return Point(from);
+
+            // The left button alone selects and moves nothing, however far the pointer goes.
+            input.Press(mouse.leftButton);
+            yield return null;
+            input.Move(mouse.position, to);
+            yield return Seconds(0.2f);
+            input.Release(mouse.leftButton);
+            yield return null;
+            Assert.Less(Vector3.Distance(before, cube.transform.position), 1e-4f, "A left drag is not a move.");
+            Assert.AreSame(cube, selection.Current.GameObject);
+
+            // With the key held, the left button is the right button.
+            yield return Point(from);
+            input.Press(keyboard.leftCtrlKey);
+            yield return null;
+            input.Press(mouse.leftButton);
+            yield return null;
+            for (int i = 1; i <= 8; i++)
+            {
+                input.Move(mouse.position, Vector2.Lerp(from, to, i / 8f));
+                yield return Seconds(0.03f);
+            }
+            // Letting go of the key in the middle of the drag does not end it.
+            input.Release(keyboard.leftCtrlKey);
+            yield return Seconds(0.3f);   // the router smooths a drag
+            input.Release(mouse.leftButton);
+            yield return null;
+            yield return null;
+
+            Assert.Greater(Vector3.Distance(before, cube.transform.position), 0.05f, "The cube followed the drag.");
+            Vector2 where = cam.WorldToScreenPoint(cube.transform.position);
+            Assert.Less(Vector2.Distance(where, to), 0.03f * cam.pixelHeight, "The cube is under the pointer.");
+            Assert.AreSame(cube, selection.Current.GameObject, "Dragging did not change the selection.");
         }
 
         [UnityTest]
