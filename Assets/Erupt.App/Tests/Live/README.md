@@ -41,6 +41,17 @@ T15 (grasps) runs only against a ROS side with a grasp generator; start the stac
 `GRASP=true FAKE_GRASPS=true` in front of the `docker compose` command for the stand-in grasp
 server, which needs no graphics card. Against a stack without one the test is ignored.
 
+T17 (switching robots) runs only against a ROS side with a robot manager. The compose file has
+no service for it yet; start it from the image by hand, in place of the `erupt` service:
+
+```bash
+docker run -d --name erupt-switch --init -t -p 10000:10000 erupt-ros:jazzy ros2 launch erupt_bringup switchable.launch.py robot:=fr3
+```
+
+Against a stack without a manager the test is ignored. A switch leaves one "No response data
+from service" error per switch in the endpoint's log (the collision display asks once while the
+stack is down), which T99 reports.
+
 Only one of the two stacks can hold port 10000. `Tools/live-tests.sh <scenario> <filter>` runs the
 tests whose full name matches the filter (for example `T08`). The log and the NUnit results are
 written to `Logs/live-tests/`. The Unity editor must not have the project open.

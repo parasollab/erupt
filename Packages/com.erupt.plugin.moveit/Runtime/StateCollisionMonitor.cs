@@ -102,7 +102,7 @@ namespace Erupt.Plugins.MoveIt
         public void Tick()
         {
             if (disposed) return;
-            if (!Enabled || !client.CanCheckStates || !client.IsOnline || robot == null || robot.Model == null)
+            if (!Enabled || !client.CanCheckStates || !client.IsOnline || !client.RosRobotIsOurs || robot == null || robot.Model == null)
             {
                 if (IsKnown || waiting || colliding.Count > 0) Forget();
                 return;
@@ -121,7 +121,9 @@ namespace Erupt.Plugins.MoveIt
             if (waiting)
             {
                 if (now - askedAt < AnswerTimeoutSeconds) return;
-                // No answer: MoveIt is not up yet, or does not offer the service.
+                // No answer: MoveIt is not up yet, or does not offer the service. What comes
+                // up next may be another robot's: ask again once it has said which it is.
+                client.ForgetRosRobot();
                 waiting = false;
                 notBefore = now + RetrySeconds;
                 SetResult(null, known: false);

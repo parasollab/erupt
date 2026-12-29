@@ -4109,6 +4109,59 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 91d4149585fe4b34afb95fcfec154923, type: 3}
+--- !u!1 &1860719969
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1860719971}
+  - component: {fileID: 1860719970}
+  m_Layer: 0
+  m_Name: RobotSwitchPlugin
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1860719970
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1860719969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a58c8ec1321af4c4aaa990d7c797ae04, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Erupt.Plugins.RobotSwitch::Erupt.Plugins.RobotSwitch.RobotSwitchPlugin
+  robots:
+  - {fileID: 1037835028980299106, guid: 851445c95205343579bf9cdbbde6db62, type: 3}
+  - {fileID: 8405092055536311668, guid: ebdbfe7c5279c480c942a9c75e894547, type: 3}
+  - {fileID: 2484638438502290544, guid: db60ecfdec29047faabe30262166620b, type: 3}
+  - {fileID: 6546437450760816993, guid: 312da0e5e9d46484ea76497d4867581c, type: 3}
+  - {fileID: 7079601664126217343, guid: 6b06f67fd77e14ad5b62b69622a24e3d, type: 3}
+  - {fileID: 7135914337110355795, guid: 60adf698a5f0447fb9901e7519efb21f, type: 3}
+  - {fileID: 240395802867434965, guid: 62372d58140fd443dbabaa7b71398a37, type: 3}
+  statusTimeoutSeconds: 5
+--- !u!4 &1860719971
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1860719969}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1888166421 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1462216863725262434, guid: 175a49ee7a3a22d4fbb0e80851bacbf4, type: 3}
@@ -5464,3 +5517,4 @@ SceneRoots:
   - {fileID: 1360108468}
   - {fileID: 1859034521}
   - {fileID: 1242048703}
+  - {fileID: 1860719971}

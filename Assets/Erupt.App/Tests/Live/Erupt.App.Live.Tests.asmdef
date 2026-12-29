@@ -11,6 +11,8 @@
         "Erupt.Plugins.Demonstration",
         "Erupt.Plugins.Grasp",
         "Erupt.Plugins.Grasp.Messages",
+        "Erupt.Plugins.RobotSwitch",
+        "Erupt.Plugins.RobotSwitch.Messages",
         "Erupt.Ros",
         "Erupt.Robot",
         "Erupt.Environment",

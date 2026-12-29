@@ -95,6 +95,36 @@ namespace Erupt.Plugins.MoveIt.Tests
                 session.Collisions.MovingSeconds = 0f;
                 session.Collisions.IdleSeconds = 0f;
             }
+            foreach (RobotInstance robot in robots.All) ReportJoints(robot);
+        }
+
+        // The robot's ROS side says which robot it is: nothing is asked of it before.
+        private void ReportJoints(RobotInstance robot, string[] rosNames = null)
+        {
+            rosNames ??= robot.Names.ToRos(robot.Model.GetJointStateNames());
+            bus.Inbound($"/{robot.Namespace}/joint_states", new RosMessageTypes.Sensor.JointStateMsg
+            {
+                name = rosNames,
+                position = rosNames.Select(_ => 0.0).ToArray(), velocity = new double[0], effort = new double[0]
+            });
+        }
+
+        [Test]
+        public void ARosSideThatIsAnotherRobot_IsNotAsked()
+        {
+            StateCollisionMonitor monitor = plugin.SessionFor(left).Collisions;
+            monitor.Tick();
+            Assert.AreEqual(1, asked["left"].Count);
+
+            // Another robot's stack came up in this robot's namespace: its move_group would end itself on our joints.
+            ReportJoints(left, new[] { "shoulder_pan_joint", "elbow_joint" });
+            for (int frame = 0; frame < 5; frame++) monitor.Tick();
+            Assert.AreEqual(1, asked["left"].Count);
+            Assert.IsFalse(plugin.SessionFor(left).Client.RosRobotIsOurs);
+
+            ReportJoints(left);
+            monitor.Tick();
+            Assert.AreEqual(2, asked["left"].Count);
         }
 
         [TearDown]
@@ -316,8 +346,12 @@ namespace Erupt.Plugins.MoveIt.Tests
             for (int frame = 0; frame < 10; frame++) monitor.Tick();
             Assert.AreEqual(2, monitor.RequestsSent, "Not asked again straight away.");
 
+            // What comes up may be another robot: it is asked again once it has reported this robot's joints.
             monitor.RetrySeconds = 0f;
             monitor.Forget();
+            monitor.Tick();
+            Assert.AreEqual(2, monitor.RequestsSent);
+            ReportJoints(left);
             monitor.Tick();
             Assert.AreEqual(3, monitor.RequestsSent);
         }

@@ -226,7 +226,7 @@ it, so every pose you sent in that frame, or made for the old base, is stale:
    side) gets `UiBuilder.FitText(label)`, which draws it smaller before it runs out of its
    room; a button's text set with `UiBuilder.SetButtonText` is fitted for you.
    Tabs stand in the strip by `PanelTab.Order` (lower is further left; the Scene tab is 0,
-   MoveIt 10, MTC 20, Grasps 25, Demonstrations 30, AR 40, anything else 100), not by the order the
+   MoveIt 10, MTC 20, Grasps 25, Demonstrations 30, Robot 35, AR 40, anything else 100), not by the order the
    plugins start in. Set it on the tab `AddTab` returns, or override `TabOrder` in a
    `PlanningPlugin` or `DemonstrationPlugin`. Take the tab away again in `OnUnregister`
    (`ctx.Ui.RemoveTab("my-tab")`; the family base classes do it for theirs), so that a module

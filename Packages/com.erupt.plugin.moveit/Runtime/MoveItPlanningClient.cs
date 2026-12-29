@@ -377,6 +377,25 @@ namespace Erupt.Plugins.MoveIt
         /// <summary>False when the settings name no state validity service: MoveIt cannot be asked about a state.</summary>
         public bool CanCheckStates => !string.IsNullOrEmpty(settings.stateValidityServiceName);
 
+        // move_group ends itself on a state that names a joint it does not have, so no state is
+        // sent until the robot's ROS side has shown, by its joint states, that it is this robot
+        // (it is another one while a robot is being switched, or was started with another).
+        private bool rosRobotIsOurs;
+
+        /// <summary>The robot's ROS side has reported the joints of this robot, and nothing says it has changed since.</summary>
+        public bool RosRobotIsOurs => rosRobotIsOurs;
+
+        /// <summary>The ROS side went away or may have changed: nothing is known about it until its next joint state.</summary>
+        public void ForgetRosRobot() => rosRobotIsOurs = false;
+
+        private bool NamesAJointOfOurs(JointStateMsg jointState)
+        {
+            if (robot == null || jointState?.name == null) return false;
+            foreach (string joint in ToUnityNames(jointState.name))
+                if (robot.TryGetJointAngle(joint, out _)) return true;
+            return false;
+        }
+
         /// <summary>
         /// Ask this robot's MoveIt whether a robot state is valid in its planning scene, and
         /// what touches what when it is not (<c>check_state_validity</c>, for the whole robot
@@ -390,6 +409,7 @@ namespace Erupt.Plugins.MoveIt
         {
             if (state == null || !CanCheckStates || !IsOnline) return false;
             Connect();
+            if (!rosRobotIsOurs) return false;
             // A state that is not a diff replaces MoveIt's, attached bodies included.
             state.is_diff = true;
             try
@@ -469,6 +489,7 @@ namespace Erupt.Plugins.MoveIt
 
         private void OnJointState(JointStateMsg jointState)
         {
+            rosRobotIsOurs = NamesAJointOfOurs(jointState);
             if (jointState?.name != null && jointState.position != null)
                 for (int i = 0; i < jointState.name.Length && i < jointState.position.Length; i++)
                     reportedJoints[jointState.name[i]] = jointState.position[i];

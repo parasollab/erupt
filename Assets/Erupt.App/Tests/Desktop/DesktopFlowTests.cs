@@ -438,7 +438,7 @@ namespace Erupt.App.Desktop.Tests
             yield return Tap(controls.MouseBackend.PanelKey);
             Assert.IsTrue(ui.TierThree.IsOpen);
             Assert.AreEqual(SettingsTab.TabId, ui.TierThree.Tabs[^1].Id, "Settings is the last tab of the strip.");
-            CollectionAssert.AreEqual(new[] { "Scene", "MoveIt", "MTC", "Grasps", "Demonstrations", "Settings" },
+            CollectionAssert.AreEqual(new[] { "Scene", "MoveIt", "MTC", "Grasps", "Demonstrations", "Robot", "Settings" },
                 ui.TierThree.Tabs.Select(t => t.Label).ToArray(), "The strip, left to right.");
             yield return Click(OnScreen(PanelButton($"Tab_{SettingsTab.TabId}"), "Settings tab"));
             Assert.AreEqual(SettingsTab.TabId, ui.TierThree.ActiveTab.Id);

@@ -183,6 +183,13 @@ namespace Erupt.App.Live.Tests
             yield return AssertPlanFromAPoseToAGrasp(Arm);
         }
 
+        [UnityTest, Order(160)]
+        public IEnumerator T17_TheRobotIsSwitched_ToAnotherModel_AndBack()
+        {
+            yield return Enter();
+            yield return AssertRobotIsSwitchedAndBack(() => Robots.Count > 0 ? Robots[0] : null);
+        }
+
         [UnityTest, Order(990)]
         public IEnumerator T99_AfterEverything_TheConnectionIsUp_AndNothingWentWrongQuietly()
         {

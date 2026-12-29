@@ -391,6 +391,12 @@ A robot is data plus one object in the scene:
   `OwnerOf(gameObject)` says which robot an object belongs to: the `RobotInstance` above it,
   or the one named by a `RobotOwned` marker (joint handles, ghosts, trajectory handles).
   `Active` is the robot the user is working with (see *Interaction with several robots*).
+- **Replacing a robot.** A robot may leave and another join while the app runs. The
+  robot-switch plugin (`com.erupt.plugin.robot-switch`) does it when a robot's ROS side is
+  run by a `robot_manager` of `erupt_ws`: it asks the manager for another robot (action
+  `switch_robot`) and, when the manager's status says a robot is ready that is not the one in
+  the scene, puts that robot's prefab where the old robot stood, with the old id, namespace
+  and base pose. The plugins see `Removed` and `Added` and rebuild their sessions.
 
 `DirectArticulationIKController` takes joint roles, the initial pose and the gripper from the
 profile; a robot without a profile falls back to guessing (revolute = arm, prismatic = finger).

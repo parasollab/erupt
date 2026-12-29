@@ -10,6 +10,8 @@
         "Erupt.Plugins.MoveIt",
         "Erupt.Plugins.Mtc",
         "Erupt.Plugins.Demonstration",
+        "Erupt.Plugins.RobotSwitch",
+        "Erupt.Plugins.RobotSwitch.Messages",
         "Erupt.TestSupport",
         "Erupt.Ros",
         "Unity.Robotics.ROSTCPConnector",
